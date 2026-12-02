@@ -1423,20 +1423,10 @@
         <button class="secondary" onclick="document.getElementById('importFile').click()">⬆️ Import Backup</button>
       </div>
       <input type="file" id="importFile" accept=".json" style="display:none;" onchange="importJSON(event)" />
-    </div>
-  </div>
 
-  <!-- EDIT LAST-DONE DATE MODAL -->
-  <div class="modal-backdrop" id="editHygieneModal">
-    <div class="modal">
-      <div class="card-header">
-        <h2 class="card-title" id="editHygieneTitle">Adjust Last Done Date</h2>
-        <button class="icon-btn" onclick="closeHygieneModal()">✕</button>
-      </div>
-      <label style="font-size:0.85rem; color:var(--muted);">Select Last Completed Date</label>
-      <div class="input-row" style="margin-top:8px;">
-        <input type="date" id="editHygieneDateInput" />
-        <button class="primary" onclick="saveHygieneDate()">Save</button>
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border);">
+        <button class="secondary" style="width:100%; border-color:var(--accent); color:var(--accent); font-weight:600;" onclick="forceRefreshApp()">↻ Refresh App (Pull Latest Update)</button>
+        <div style="font-size:0.72rem; color:var(--muted); margin-top:5px; text-align:center;">Clears cached page view without deleting any of your logged data.</div>
       </div>
     </div>
   </div>
@@ -4148,6 +4138,12 @@
       a.click();
       URL.revokeObjectURL(url);
       showToast('Backup JSON downloaded.');
+    }
+
+    function forceRefreshApp() {
+      saveState();
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      window.location.replace(baseUrl + '?v=' + Date.now());
     }
 
     function importJSON(event) {
