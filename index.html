@@ -235,6 +235,24 @@
       transition: width 0.25s ease;
     }
 
+    /* Active Date Banner on Body/Cal & Fitness */
+    .log-date-banner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 9px 12px;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .log-date-banner.backfill-active {
+      border-color: var(--yellow);
+      background: rgba(234, 179, 8, 0.08);
+    }
+
     /* Hygiene Cards */
     .hygiene-item {
       display: flex;
@@ -919,6 +937,18 @@
   <main>
     <!-- TAB 1: FITNESS & PULL-UPS -->
     <section id="tab-fitness" class="tab-view active">
+      <!-- Fitness Log Date Bar (Allows backfilling missed workouts & pull-ups) -->
+      <div class="log-date-banner" id="fitnessDateBanner">
+        <div>
+          <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px;">Workout Log Date</div>
+          <div style="font-size:0.86rem; font-weight:700;" id="fitnessLogDateLabel">Today</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <input type="date" id="fitnessLogDatePicker" onchange="setFitnessLogDate(this.value)" style="padding:6px 8px; font-size:0.78rem; width:auto;" />
+          <button class="secondary" id="fitnessTodayResetBtn" style="padding:6px 8px; font-size:0.74rem; display:none;" onclick="setFitnessLogDate(todayStr())">Today</button>
+        </div>
+      </div>
+
       <!-- Day Selector Bar -->
       <div class="day-pills" id="dayPillBar"></div>
 
@@ -989,9 +1019,22 @@
 
     <!-- TAB 2: CALORIES & BODY METRICS -->
     <section id="tab-body" class="tab-view">
+      <!-- Active Entry Date Selector (Allows logging missed days directly) -->
+      <div class="log-date-banner" id="bodyDateBanner">
+        <div>
+          <div style="font-size:0.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:0.4px;">Logging Meals, Water & Weight For</div>
+          <div style="font-size:0.86rem; font-weight:700;" id="bodyLogDateLabel">Today</div>
+        </div>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="secondary" style="padding:6px 8px; font-size:0.74rem;" onclick="setBodyLogDate(getYesterdayStr())">Yesterday</button>
+          <input type="date" id="bodyLogDatePicker" onchange="setBodyLogDate(this.value)" style="padding:6px 8px; font-size:0.78rem; width:auto;" />
+          <button class="secondary" id="bodyTodayResetBtn" style="padding:6px 8px; font-size:0.74rem; display:none;" onclick="setBodyLogDate(todayStr())">Today</button>
+        </div>
+      </div>
+
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">Daily Calories & Protein</h2>
+          <h2 class="card-title" id="calCardTitle">Daily Calories & Protein</h2>
           <span style="font-size:0.85rem; font-weight:600;" id="calSummaryText">0 / 2200 kcal</span>
         </div>
         <div class="progress-track">
@@ -1058,7 +1101,7 @@
 
       <div class="card">
         <div class="card-header">
-          <h2 class="card-title">💧 Daily Hydration</h2>
+          <h2 class="card-title" id="waterCardTitle">💧 Daily Hydration</h2>
           <span style="font-size:0.85rem; font-weight:600;" id="waterSummaryText">0 / 100 oz</span>
         </div>
         <div class="progress-track">
@@ -1088,7 +1131,7 @@
           <input type="number" step="0.1" id="chestInput" placeholder="Chest (in)" />
           <input type="number" step="0.1" id="armsInput" placeholder="Arms (in)" />
         </div>
-        <button class="primary" style="width:100%; margin-top:10px;" onclick="logBodyMetrics()">Save Today's Metrics</button>
+        <button class="primary" id="saveMetricsBtn" style="width:100%; margin-top:10px;" onclick="logBodyMetrics()">Save Today's Metrics</button>
 
         <!-- Body Weight Trend Graph -->
         <div class="chart-box" style="margin-top:12px;">
@@ -1149,6 +1192,12 @@
         </div>
 
         <div id="historyDayDetails"></div>
+
+        <!-- Direct Backfill Action Bar inside History Viewer -->
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border); display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+          <button class="secondary" style="font-size:0.78rem; border-color:var(--accent); color:var(--accent); font-weight:600;" onclick="loadHistoryDateIntoBodyEditor()">✏️ Edit Meals / Water / Weight</button>
+          <button class="secondary" style="font-size:0.78rem; border-color:var(--green); color:var(--green); font-weight:600;" onclick="loadHistoryDateIntoFitnessEditor()">💪 Log Pull-Ups / Workout</button>
+        </div>
       </div>
     </section>
 
@@ -1336,23 +1385,23 @@
 
   <!-- BOTTOM NAVIGATION -->
   <nav>
-    <button class="active" onclick="switchTab('fitness', this)">
+    <button class="active" id="navBtnFitness" onclick="switchTab('fitness', this)">
       <span class="nav-icon">💪</span>
       <span>Fitness</span>
     </button>
-    <button onclick="switchTab('body', this)">
+    <button id="navBtnBody" onclick="switchTab('body', this)">
       <span class="nav-icon">⚖️</span>
       <span>Body/Cal</span>
     </button>
-    <button onclick="switchTab('progress', this)">
+    <button id="navBtnProgress" onclick="switchTab('progress', this)">
       <span class="nav-icon">📈</span>
       <span>Progress</span>
     </button>
-    <button onclick="switchTab('hygiene', this)">
+    <button id="navBtnHygiene" onclick="switchTab('hygiene', this)">
       <span class="nav-icon">🪒</span>
       <span>Hygiene</span>
     </button>
-    <button onclick="switchTab('dates', this)">
+    <button id="navBtnDates" onclick="switchTab('dates', this)">
       <span class="nav-icon">📅</span>
       <span>Dates</span>
     </button>
@@ -1838,6 +1887,9 @@
     let showSnapshots = false;
     let expandedExerciseIds = new Set();
     let selectedHistoryDate = null;
+    let activeBodyLogDate = todayStr();
+    let activeFitnessLogDate = todayStr();
+    let activeRenderedDate = todayStr();
 
     function getYesterdayStr() {
       const d = new Date();
@@ -1845,12 +1897,52 @@
       return d.toLocaleDateString('en-CA');
     }
 
-    function showToast(msg) {
-      const el = document.getElementById('toastMsg');
-      el.textContent = msg;
-      el.style.display = 'block';
-      clearTimeout(el._timer);
-      el._timer = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    function formatHumanDate(dateStr) {
+      if (!dateStr) return 'Today';
+      if (dateStr === todayStr()) return 'Today (' + dateStr + ')';
+      if (dateStr === getYesterdayStr()) return 'Yesterday (' + dateStr + ')';
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+    }
+
+    function setBodyLogDate(dateStr) {
+      if (!dateStr) return;
+      activeBodyLogDate = dateStr;
+      selectedHistoryDate = dateStr;
+      renderBody();
+      renderHydration();
+      renderDailyHistory();
+      if (dateStr !== todayStr()) {
+        showToast(`📅 Editing logs for ${formatShortDatePill(dateStr)}`);
+      }
+    }
+
+    function setFitnessLogDate(dateStr) {
+      if (!dateStr) return;
+      activeFitnessLogDate = dateStr;
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      state.selectedDayKey = DAY_KEYS[d.getDay()];
+      saveState();
+      renderFitness();
+      if (dateStr !== todayStr()) {
+        showToast(`💪 Editing workout & pull-ups for ${formatShortDatePill(dateStr)}`);
+      }
+    }
+
+    function loadHistoryDateIntoBodyEditor() {
+      const target = selectedHistoryDate || todayStr();
+      setBodyLogDate(target);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function loadHistoryDateIntoFitnessEditor() {
+      const target = selectedHistoryDate || todayStr();
+      setFitnessLogDate(target);
+      const btn = document.getElementById('navBtnFitness');
+      switchTab('fitness', btn);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
     function loadState() {
@@ -1858,1146 +1950,1148 @@
         const raw = localStorage.getItem(STORAGE_KEY);
         if (!raw) return JSON.parse(JSON.stringify(defaultState));
         const parsed = JSON.parse(raw);
-        const merged = { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
-        if (Array.isArray(merged.hygiene) && !merged.hygiene.some(h => h.id === 'h5' || h.name.toLowerCase() === 'do laundry')) {
-          merged.hygiene.push({ id: 'h5', name: 'Do Laundry', intervalDays: 7, lastDone: todayStr() });
+        const merged = {
+          ...JSON.parse(JSON.stringify(defaultState)),
+          ...parsed,
+          customExercises: { ...defaultState.customExercises, ...(parsed.customExercises || {}) },
+          routineLogs: parsed.routineLogs || {},
+          pullUpLogs: parsed.pullUpLogs || {},
+          calorieLogs: parsed.calorieLogs || {},
+          waterLogs: parsed.waterLogs || {},
+          bodyMetrics: parsed.bodyMetrics || [],
+          weeklySnapshots: parsed.weeklySnapshots || []
+        };
+        if (merged.maxPullUpSet === undefined && parsed.maxPullUp) {
+          merged.maxPullUpSet = parsed.maxPullUp;
         }
-        merged.selectedDayKey = DAY_KEYS[new Date().getDay()];
         return merged;
-      } catch {
+      } catch (e) {
         return JSON.parse(JSON.stringify(defaultState));
       }
     }
 
     function saveState() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     }
 
-    function switchTab(tabName, btn) {
+    function showToast(msg) {
+      const el = document.getElementById('toastMsg');
+      el.textContent = msg;
+      el.style.display = 'block';
+      clearTimeout(el._t);
+      el._t = setTimeout(() => { el.style.display = 'none'; }, 2800);
+    }
+
+    function switchTab(tabName, btnEl) {
       document.querySelectorAll('.tab-view').forEach(el => el.classList.remove('active'));
       document.getElementById('tab-' + tabName).classList.add('active');
       document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
+      btnEl.classList.add('active');
       if (tabName === 'progress') renderProgress();
-    }
-
-    // --- DYNAMIC PULL-UP PROGRESSION ENGINE ---
-    function getPullUpPrescription(maxReps, focus) {
-      const M = Math.max(1, maxReps);
-      const goal = state.pullUpGoal || 20;
-      let phaseName = '';
-      let restCue = 'Rest: 90–120s';
-      let sets = [];
-      let finisher = '';
-
-      if (M <= 8) {
-        // Phase 1: Building from 5-7 -> 9+
-        phaseName = `Phase 1 (Max ${M} → 12): Sub-Maximal Volume`;
-        const s1 = Math.max(2, Math.round(M * 0.75));
-        const s2 = Math.max(2, Math.round(M * 0.75));
-        const s3 = Math.max(2, Math.round(M * 0.60));
-        const s4 = Math.max(2, Math.round(M * 0.60));
-        const s5 = Math.max(2, Math.round(M * 0.60));
-        sets = [s1, s2, s3, s4, s5];
-        restCue = focus === 'density' ? 'Rest: 75–90s' : 'Rest: 120s';
-        const total = sets.reduce((a, b) => a + b, 0);
-        if (total < 25) {
-          finisher = `Finisher: Add ${25 - total} slow 5-sec eccentric negatives after Set 5 to reach 25 total reps.`;
-        }
-      } else if (M <= 13) {
-        // Phase 2: Building from 9-13 -> 15+
-        phaseName = `Phase 2 (Max ${M} → 15): Strength-Endurance Pyramid`;
-        const top = Math.round(M * 0.80);
-        const mid = Math.round(M * 0.70);
-        const base = Math.round(M * 0.60);
-        sets = focus === 'volume'
-          ? [mid, top, top, mid, mid]
-          : [base, mid, top, mid, base];
-        restCue = focus === 'density' ? 'Rest: 60–75s' : 'Rest: 90–120s';
-        finisher = `Finisher: 1 × max-time dead hang + 3 explosive chest-to-bar singles.`;
-      } else {
-        // Phase 3: Building from 14 -> 20+
-        phaseName = `Phase 3 (Max ${M} → ${goal}+): High-Rep Endurance Ladders`;
-        const high = Math.round(M * 0.75);
-        const mod = Math.round(M * 0.65);
-        sets = [high, high, mod, mod, mod];
-        restCue = focus === 'density' ? 'EMOM / 60s Rest' : 'Rest: 90s';
-        const total = sets.reduce((a, b) => a + b, 0);
-        finisher = `Target Volume: ${total}+ strict reps. Stop 1 rep shy of form breakdown.`;
+      if (tabName === 'body') {
+        renderBody();
+        renderHydration();
+        renderDailyHistory();
       }
-
-      if (state.pullUpAdjustmentMode === 'testMax') {
-        phaseName += ' • MAX TEST WEEK';
-        finisher = 'Weekly Calibration: Attempt a fresh strict PR on Set 1, then complete remaining sets with 90–120s rest.';
-      } else if (state.pullUpAdjustmentMode === 'extraEccentrics') {
-        phaseName += ' • +ECCENTRIC FOCUS';
-        finisher = (finisher ? finisher + ' ' : '') + 'Weekly Calibration: Add 3 slow 5-sec eccentric negatives after Set 5.';
-      }
-
-      return {
-        phaseName,
-        restCue,
-        sets,
-        targetTotal: sets.reduce((a, b) => a + b, 0),
-        finisher
-      };
     }
 
     function selectDay(dayKey) {
       state.selectedDayKey = dayKey;
-      renderFitness();
-    }
-
-    function renderDayPills() {
-      const bar = document.getElementById('dayPillBar');
-      const todayKey = DAY_KEYS[new Date().getDay()];
-      bar.innerHTML = DAY_KEYS.map((key, idx) => {
-        const isSelected = state.selectedDayKey === key;
-        const isToday = key === todayKey;
-        return `
-          <button class="day-pill ${isSelected ? 'selected' : ''} ${isToday ? 'today-ring' : ''}" onclick="selectDay('${key}')">
-            ${DAY_SHORT[idx]}
-          </button>
-        `;
-      }).join('');
-    }
-
-    // --- FITNESS & PULL-UPS ---
-    function renderFitness() {
-      renderDayPills();
-
-      const today = todayStr();
-      const dayKey = state.selectedDayKey || DAY_KEYS[new Date().getDay()];
-      const plan = WEEKLY_SPLIT[dayKey];
-
-      const sets = state.pullUpLogs[today] || [];
-      const totalLogged = sets.reduce((a, b) => a + b, 0);
-
-      document.getElementById('puCardGoalTitle').textContent = `Pull-Up Engine (Goal: ${state.pullUpGoal || 20})`;
-      document.getElementById('puTodayTotal').textContent = totalLogged;
-      document.getElementById('puMaxSet').textContent = state.maxPullUpSet;
-      document.getElementById('headerMaxBadge').textContent = state.maxPullUpSet;
-
-      const prescription = getPullUpPrescription(state.maxPullUpSet, plan.puFocus || 'strength');
-      document.getElementById('puTargetTotal').textContent = plan.hasPullUps ? prescription.targetTotal : 'Rest';
-
-      const prescBox = document.getElementById('puPrescriptionContainer');
-      if (plan.hasPullUps) {
-        prescBox.style.display = 'block';
-        document.getElementById('puPhaseLabel').textContent = prescription.phaseName;
-        document.getElementById('puRestCue').textContent = prescription.restCue;
-
-        const btnGrid = document.getElementById('puSetButtons');
-        btnGrid.innerHTML = prescription.sets.map((targetReps, idx) => {
-          const isDone = sets.length > idx;
-          const loggedVal = isDone ? sets[idx] : targetReps;
-          return `
-            <button class="pu-set-btn ${isDone ? 'completed' : ''}" onclick="logPrescribedSet(${targetReps}, ${idx})">
-              <span class="set-num">${isDone ? '✓ Set ' + (idx + 1) : 'Set ' + (idx + 1)}</span>
-              <span class="set-reps">${loggedVal}</span>
-            </button>
-          `;
-        }).join('');
-
-        document.getElementById('puFinisherNote').textContent = prescription.finisher;
-      } else {
-        prescBox.style.display = 'block';
-        document.getElementById('puPhaseLabel').textContent = 'Pull-Up Recovery Day (Next: Mon / Thu / Fri)';
-        document.getElementById('puRestCue').textContent = 'Optional grease-the-groove';
-        document.getElementById('puSetButtons').innerHTML = '';
-        document.getElementById('puFinisherNote').textContent = 'Muscles rebuild on non-pull days. You can still log optional light sets below.';
-      }
-
-      const setList = document.getElementById('puSetList');
-      setList.innerHTML = sets.length
-        ? `<div style="display:flex; justify-content:space-between; align-items:center;">
-             <span>Logged today: ${sets.map((s, i) => `<strong>S${i + 1}:</strong> ${s}`).join(' &bull; ')}</span>
-             <button class="danger" onclick="undoLastPullUpSet()">Undo</button>
-           </div>`
-        : 'Tap a prescribed set button above or enter reps below to log.';
-
-      // Render Daily Workout Plan
-      document.getElementById('workoutDayTitle').textContent = plan.title;
-      document.getElementById('workoutDaySubtitle').textContent = plan.subtitle;
-
-      const customList = state.customExercises[dayKey] || [];
-      const allExercises = [...plan.exercises, ...customList];
-      const completed = state.routineLogs[today] || [];
-
-      const rList = document.getElementById('routineList');
-      rList.innerHTML = '';
-
-      allExercises.forEach(ex => {
-        const isDone = completed.includes(ex.id);
-        const isCustom = ex.id.startsWith('c_');
-        const isExpanded = expandedExerciseIds.has(ex.id);
-        const hasDetails = Boolean(ex.focus || ex.steps || ex.mistake);
-        const timerCfg = detectExerciseTimerConfig(ex);
-        const div = document.createElement('div');
-        div.className = 'workout-item';
-        div.innerHTML = `
-          <div style="flex:1; min-width:0;">
-            <div class="check-left" onclick="toggleRoutine('${ex.id}')">
-              <div class="checkbox ${isDone ? 'checked' : ''}">${isDone ? '✓' : ''}</div>
-              <div>
-                <div class="${isDone ? 'done-text' : ''}" style="font-weight:600; font-size:0.92rem;">${escapeHtml(ex.name)}</div>
-                <div class="workout-meta">${escapeHtml(ex.prescription)}</div>
-                ${ex.cue ? `<div class="workout-cue">${escapeHtml(ex.cue)}</div>` : ''}
-              </div>
-            </div>
-            ${hasDetails ? `
-              <div class="workout-detail-box ${isExpanded ? 'open' : ''}">
-                ${ex.focus ? `<div class="detail-line"><span class="detail-label">Target:</span>${escapeHtml(ex.focus)}</div>` : ''}
-                ${ex.steps ? `<div class="detail-line"><span class="detail-label">How-To:</span>${escapeHtml(ex.steps)}</div>` : ''}
-                ${ex.mistake ? `<div class="detail-line"><span class="detail-label" style="color:var(--yellow);">Form Check:</span>${escapeHtml(ex.mistake)}</div>` : ''}
-              </div>
-            ` : ''}
-          </div>
-          <div style="display:flex; align-items:center; gap:6px;">
-            ${timerCfg ? `<button class="launch-timer-btn" onclick="openFullScreenTimer('${escapeHtml(ex.name).replace(/'/g, "\\'")}', ${timerCfg.work}, ${timerCfg.rest}, ${timerCfg.rounds}, '${escapeHtml(ex.cue || '').replace(/'/g, "\\'")}')">⏱ Timer</button>` : ''}
-            ${hasDetails ? `<button class="detail-toggle-btn ${isExpanded ? 'open' : ''}" onclick="toggleExerciseDetail('${ex.id}')">${isExpanded ? 'Hide ▴' : 'How-To ▾'}</button>` : ''}
-            ${isCustom ? `<button class="danger" onclick="deleteCustomExercise('${dayKey}', '${ex.id}')">✕</button>` : ''}
-          </div>
-        `;
-        rList.appendChild(div);
-      });
-
-      const validDone = allExercises.filter(ex => completed.includes(ex.id)).length;
-      const pct = allExercises.length ? Math.round((validDone / allExercises.length) * 100) : 0;
-      document.getElementById('routineScore').textContent = `${validDone}/${allExercises.length}`;
-      document.getElementById('workoutProgressFill').style.width = pct + '%';
-    }
-
-    function logPrescribedSet(reps, idx) {
-      recordPullUpReps(reps);
-    }
-
-    function logPullUpSet() {
-      const input = document.getElementById('puRepsInput');
-      const reps = parseInt(input.value, 10);
-      if (!reps || reps < 1) return;
-      input.value = '';
-      recordPullUpReps(reps);
-    }
-
-    function recordPullUpReps(reps) {
-      const today = todayStr();
-      if (!state.pullUpLogs[today]) state.pullUpLogs[today] = [];
-      state.pullUpLogs[today].push(reps);
-
-      if (reps > state.maxPullUpSet) {
-        state.maxPullUpSet = reps;
-        showToast(`🔥 NEW PR: ${reps} strict pull-ups! Future targets leveled up!`);
-      } else {
-        showToast(`Logged ${reps} pull-ups! Rest timer started.`);
-      }
-
-      saveState();
-      renderFitness();
-      renderProgress();
-      startRestTimer(90);
-    }
-
-    function undoLastPullUpSet() {
-      const today = todayStr();
-      if (state.pullUpLogs[today] && state.pullUpLogs[today].length > 0) {
-        state.pullUpLogs[today].pop();
-        saveState();
-        renderFitness();
-        renderProgress();
-        showToast('Removed last pull-up set.');
-      }
-    }
-
-    function adjustMaxPrompt() {
-      openSettings();
-      document.getElementById('maxPullUpInput').focus();
-    }
-
-    function startRestTimer(seconds) {
-      clearInterval(restInterval);
-      let rem = seconds;
-      const el = document.getElementById('restTimerDisplay');
-      const update = () => {
-        const m = Math.floor(rem / 60);
-        const s = String(rem % 60).padStart(2, '0');
-        el.textContent = rem > 0 ? `Rest: ${m}:${s}` : 'Rest: Ready!';
-        el.style.color = rem > 0 ? 'var(--yellow)' : 'var(--green)';
-        if (rem <= 0) clearInterval(restInterval);
-        rem--;
-      };
-      update();
-      restInterval = setInterval(update, 1000);
-    }
-
-    function toggleRoutine(id) {
-      const today = todayStr();
-      if (!state.routineLogs[today]) state.routineLogs[today] = [];
-      const idx = state.routineLogs[today].indexOf(id);
-      if (idx > -1) state.routineLogs[today].splice(idx, 1);
-      else state.routineLogs[today].push(id);
       saveState();
       renderFitness();
     }
 
-    function toggleExerciseDetail(id) {
-      if (expandedExerciseIds.has(id)) {
-        expandedExerciseIds.delete(id);
+    function toggleExerciseDetail(exId) {
+      if (expandedExerciseIds.has(exId)) {
+        expandedExerciseIds.delete(exId);
       } else {
-        expandedExerciseIds.add(id);
+        expandedExerciseIds.add(exId);
       }
       renderFitness();
     }
 
-    // --- FULL-SCREEN INTERVAL TIMER ---
+    /* ================= FULL-SCREEN INTERVAL TIMER ================= */
     let fsTimer = {
       title: 'Bodyweight HIIT Intervals',
       workSec: 30,
       restSec: 60,
-      totalRounds: 10,
+      rounds: 10,
       currentRound: 1,
       phase: 'prep', // 'prep' | 'work' | 'rest' | 'done'
-      remainingSec: 5,
+      remaining: 5,
       running: false,
       intervalId: null,
-      workQueue: ['Crisp Burpees', 'High Knees / Sprint in Place', 'Squat Jumps', 'Mountain Climbers', 'Fast Split Jacks'],
-      restInstruction: 'Slow Walk & Nasal Breathing'
+      workList: ['Crisp Burpees'],
+      restText: 'Slow Walk & Nasal Breathing'
     };
 
-    function getTimerPlanDetails(title, cue = '') {
-      const t = `${title} ${cue}`.toLowerCase();
-      if (t.includes('hiit') || t.includes('burpees') || t.includes('30s / 60s')) {
-        return {
-          workQueue: [
-            'Crisp Burpees (Chest to Floor)',
-            'High Knees / Fast Sprint in Place',
-            'Explosive Squat Jumps',
-            'Fast Mountain Climbers',
-            'Split Squat Jumps / Fast Jacks'
-          ],
-          restInstruction: 'Slow Walk + Deep Nasal Breathing'
-        };
-      }
-      if (t.includes('tabata') || t.includes('20s / 10s')) {
-        return {
-          workQueue: [
-            'Burpees (Max Crisp Reps)',
-            'Mountain Climbers',
-            'Bodyweight Speed Squats',
-            'High Knees'
-          ],
-          restInstruction: 'Stand Tall, Shake Out Arms & Breathe'
-        };
-      }
-      if (t.includes('emom') || t.includes('45s / 15s')) {
-        return {
-          workQueue: [
-            'Push-Ups (Strict Tempo)',
-            'Bodyweight Walking Lunges',
-            'Hollow Body Hold / Flutter Kicks',
-            'Broad Jumps or Kettlebell Swings'
-          ],
-          restInstruction: 'Reset Position & Steady Breathing'
-        };
-      }
-      if (t.includes('plank') && t.includes('side')) {
-        return {
-          workQueue: ['Side Plank — Left Side', 'Side Plank — Right Side', 'Side Plank — Alternate / Hold'],
-          restInstruction: 'Kneel & Relax Obliques / Deep Breaths'
-        };
-      }
-      if (t.includes('plank')) {
-        return {
-          workQueue: ['Forearm Plank Hold (Brace Abs & Glutes)'],
-          restInstruction: 'Child’s Pose or Kneeling Spine Reset'
-        };
-      }
-      if (t.includes('dead hang') || t.includes('farmers')) {
-        return {
-          workQueue: ['Dead Hang / Grip Hold (Shoulders Active)'],
-          restInstruction: 'Drop Down & Shake Out Forearms / Wrists'
-        };
-      }
-      if (t.includes('mountain climber')) {
-        return {
-          workQueue: ['Mountain Climbers (Fast Knee Drive, Low Hips)'],
-          restInstruction: 'Stand Up & Shake Out Shoulders / Wrists'
-        };
-      }
-      if (t.includes('hollow body')) {
-        return {
-          workQueue: ['Hollow Body Hold (Lower Back Pressed Flat)'],
-          restInstruction: 'Hug Knees to Chest & Relax Abs'
-        };
-      }
-      if (t.includes('jump rope')) {
-        return {
-          workQueue: ['Jump Rope — Steady Fast Cadence'],
-          restInstruction: 'March in Place & Calf Shake-Out'
-        };
-      }
-      return {
-        workQueue: [title || 'Active Work Interval'],
-        restInstruction: 'Slow Walk & Controlled Nasal Breathing'
-      };
-    }
-
-    function detectExerciseTimerConfig(ex) {
-      const text = `${ex.name} ${ex.prescription} ${ex.cue || ''}`.toLowerCase();
-      if (text.includes('hiit') || text.includes('10 rounds')) {
-        return { work: 30, rest: 60, rounds: 10 };
-      }
-      if (text.includes('60 sec')) {
-        return { work: 60, rest: 45, rounds: 3 };
-      }
-      if (text.includes('45 sec') || text.includes('35–45 sec')) {
-        return { work: 45, rest: 45, rounds: 3 };
-      }
-      if (text.includes('40 sec') || text.includes('40s')) {
-        return { work: 40, rest: 30, rounds: 3 };
-      }
-      if (text.includes('30–40 sec')) {
-        return { work: 35, rest: 45, rounds: 3 };
-      }
-      if (text.includes('jump rope')) {
-        return { work: 45, rest: 15, rounds: 12 };
-      }
-      return null;
-    }
-
-    function playTimerBeep(freq = 880, duration = 0.16, count = 1) {
+    function playTimerBeep(type) {
       try {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
         const ctx = new AudioCtx();
-        for (let i = 0; i < count; i++) {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sine';
-          osc.frequency.value = freq;
-          gain.gain.setValueAtTime(0.18, ctx.currentTime + i * 0.22);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.22 + duration);
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + i * 0.22);
-          osc.stop(ctx.currentTime + i * 0.22 + duration);
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = 'sine';
+        if (type === 'work') {
+          osc.frequency.setValueAtTime(880, ctx.currentTime);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.28);
+        } else if (type === 'rest') {
+          osc.frequency.setValueAtTime(523.25, ctx.currentTime);
+          gain.gain.setValueAtTime(0.25, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.32);
+        } else if (type === 'done') {
+          osc.frequency.setValueAtTime(1046.5, ctx.currentTime);
+          gain.gain.setValueAtTime(0.3, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.5);
+        } else {
+          osc.frequency.setValueAtTime(660, ctx.currentTime);
+          gain.gain.setValueAtTime(0.16, ctx.currentTime);
+          osc.start();
+          osc.stop(ctx.currentTime + 0.12);
         }
       } catch (e) {}
     }
 
-    function openFullScreenTimer(title = 'Interval Timer', workSec = 30, restSec = 60, rounds = 10, cue = '') {
-      configureTimerPreset(title, workSec, restSec, rounds, cue);
+    function getTimerConfigForExercise(ex) {
+      const lower = (ex.name + ' ' + ex.prescription + ' ' + (ex.cue || '')).toLowerCase();
+      if (lower.includes('hiit')) {
+        return {
+          workSec: 30,
+          restSec: 60,
+          rounds: 10,
+          workList: [
+            'Crisp Burpees',
+            'High Knees / Sprint in Place',
+            'Explosive Squat Jumps',
+            'Mountain Climbers',
+            'Split Squat Jumps'
+          ],
+          restText: 'Slow Walk + Deep Nasal Breathing'
+        };
+      }
+      if (lower.includes('mountain climbers')) {
+        return {
+          workSec: 40,
+          restSec: 20,
+          rounds: 3,
+          workList: ['Mountain Climbers (Fast Knee Drive)'],
+          restText: 'Kneeling Rest & Shake Out Wrists'
+        };
+      }
+      if (lower.includes('hollow body')) {
+        return {
+          workSec: 35,
+          restSec: 30,
+          rounds: 3,
+          workList: ['Hollow Body Hold (Lower Back Flat)'],
+          restText: 'Supine Rest & Deep Belly Breathing'
+        };
+      }
+      if (lower.includes('side plank')) {
+        return {
+          workSec: 40,
+          restSec: 20,
+          rounds: 6,
+          workList: ['Side Plank — Left Side', 'Side Plank — Right Side'],
+          restText: 'Switch Sides & Reset Shoulder Alignment'
+        };
+      }
+      if (lower.includes('plank')) {
+        return {
+          workSec: 60,
+          restSec: 30,
+          rounds: 3,
+          workList: ['Forearm Plank Hold (Brace Abs & Glutes)'],
+          restText: 'Drop Knees & Relax Core'
+        };
+      }
+      if (lower.includes('dead hang') || lower.includes('farmers carry')) {
+        return {
+          workSec: 45,
+          restSec: 45,
+          rounds: 3,
+          workList: [ex.name],
+          restText: 'Shake Out Forearms & Open Hands'
+        };
+      }
+      if (lower.includes('jump rope')) {
+        return {
+          workSec: 45,
+          restSec: 15,
+          rounds: 20,
+          workList: ['Jump Rope (Light Bounce on Balls of Feet)'],
+          restText: 'March in Place & Relax Shoulders'
+        };
+      }
+      return null;
+    }
+
+    function openFullScreenTimer(title, workSec, restSec, rounds, workList, restText) {
+      fsTimer.title = title || 'Interval Timer';
+      fsTimer.workSec = workSec || 30;
+      fsTimer.restSec = restSec || 60;
+      fsTimer.rounds = rounds || 10;
+      fsTimer.workList = (Array.isArray(workList) && workList.length) ? workList : [title || 'Work Interval'];
+      fsTimer.restText = restText || 'Active Recovery & Nasal Breathing';
+      resetFullScreenTimer(false);
       document.getElementById('fsTimerOverlay').classList.add('open');
+      if (navigator.wakeLock) {
+        navigator.wakeLock.request('screen').catch(() => {});
+      }
     }
 
     function closeFullScreenTimer() {
-      clearInterval(fsTimer.intervalId);
+      if (fsTimer.intervalId) {
+        clearInterval(fsTimer.intervalId);
+        fsTimer.intervalId = null;
+      }
       fsTimer.running = false;
       document.getElementById('fsTimerOverlay').classList.remove('open');
     }
 
-    function configureTimerPreset(title, workSec, restSec, rounds, cue = '') {
-      clearInterval(fsTimer.intervalId);
-      const planDetails = getTimerPlanDetails(title, cue);
-      fsTimer.title = title;
-      fsTimer.workSec = workSec;
-      fsTimer.restSec = restSec;
-      fsTimer.totalRounds = rounds;
-      fsTimer.currentRound = 1;
-      fsTimer.phase = 'prep';
-      fsTimer.remainingSec = 5;
-      fsTimer.running = false;
-      fsTimer.workQueue = planDetails.workQueue;
-      fsTimer.restInstruction = planDetails.restInstruction;
-      renderFullScreenTimer();
+    function configureTimerPreset(title, workSec, restSec, rounds) {
+      let presetWorkList = [title];
+      let presetRestText = 'Active Recovery & Deep Breathing';
+      if (title.includes('HIIT')) {
+        presetWorkList = ['Crisp Burpees', 'High Knees / Sprint in Place', 'Explosive Squat Jumps', 'Mountain Climbers', 'Split Squat Jumps'];
+        presetRestText = 'Slow Walk & Nasal Breathing';
+      } else if (title.includes('Tabata')) {
+        presetWorkList = ['Burpees', 'Squat Jumps', 'Mountain Climbers', 'High Knees'];
+        presetRestText = 'Stand Tall & Catch Breath';
+      } else if (title.includes('EMOM')) {
+        presetWorkList = ['Max Quality Reps (Push-Ups / Squats / Burpees)'];
+        presetRestText = 'Shake Out & Prep Next Minute';
+      } else if (title.includes('Plank')) {
+        presetWorkList = ['Isometric Hold (Plank / Dead Hang)'];
+        presetRestText = 'Relax Tension & Shake Out';
+      }
+      openFullScreenTimer(title, workSec, restSec, rounds, presetWorkList, presetRestText);
     }
 
-    function resetFullScreenTimer() {
-      configureTimerPreset(fsTimer.title, fsTimer.workSec, fsTimer.restSec, fsTimer.totalRounds);
+    function resetFullScreenTimer(keepRunning) {
+      if (fsTimer.intervalId) {
+        clearInterval(fsTimer.intervalId);
+        fsTimer.intervalId = null;
+      }
+      fsTimer.running = !!keepRunning;
+      fsTimer.currentRound = 1;
+      fsTimer.phase = 'prep';
+      fsTimer.remaining = 5;
+      updateFullScreenTimerUI();
     }
 
     function toggleFullScreenTimer() {
       if (fsTimer.phase === 'done') {
-        resetFullScreenTimer();
+        resetFullScreenTimer(false);
       }
       if (fsTimer.running) {
         clearInterval(fsTimer.intervalId);
+        fsTimer.intervalId = null;
         fsTimer.running = false;
       } else {
         fsTimer.running = true;
-        playTimerBeep(660, 0.12, 1);
+        playTimerBeep('tick');
         fsTimer.intervalId = setInterval(tickFullScreenTimer, 1000);
       }
-      renderFullScreenTimer();
+      updateFullScreenTimerUI();
+    }
+
+    function advanceTimerPhase() {
+      if (fsTimer.phase === 'prep') {
+        fsTimer.phase = 'work';
+        fsTimer.remaining = fsTimer.workSec;
+        playTimerBeep('work');
+      } else if (fsTimer.phase === 'work') {
+        if (fsTimer.currentRound >= fsTimer.rounds) {
+          fsTimer.phase = 'done';
+          fsTimer.remaining = 0;
+          fsTimer.running = false;
+          clearInterval(fsTimer.intervalId);
+          fsTimer.intervalId = null;
+          playTimerBeep('done');
+        } else {
+          fsTimer.phase = 'rest';
+          fsTimer.remaining = fsTimer.restSec;
+          playTimerBeep('rest');
+        }
+      } else if (fsTimer.phase === 'rest') {
+        fsTimer.currentRound += 1;
+        fsTimer.phase = 'work';
+        fsTimer.remaining = fsTimer.workSec;
+        playTimerBeep('work');
+      }
+      updateFullScreenTimerUI();
     }
 
     function skipFullScreenPhase() {
-      advanceFullScreenPhase();
-      renderFullScreenTimer();
+      if (fsTimer.phase === 'done') {
+        resetFullScreenTimer(false);
+        return;
+      }
+      advanceTimerPhase();
     }
 
     function tickFullScreenTimer() {
-      if (fsTimer.remainingSec > 1) {
-        fsTimer.remainingSec--;
-        if (fsTimer.remainingSec <= 3 && fsTimer.phase !== 'done') {
-          playTimerBeep(520, 0.1, 1);
+      if (!fsTimer.running) return;
+      if (fsTimer.remaining > 1) {
+        fsTimer.remaining -= 1;
+        if (fsTimer.remaining <= 3) {
+          playTimerBeep('tick');
         }
-        renderFullScreenTimer();
-        return;
-      }
-      advanceFullScreenPhase();
-      renderFullScreenTimer();
-    }
-
-    function advanceFullScreenPhase() {
-      if (fsTimer.phase === 'prep') {
-        fsTimer.phase = 'work';
-        fsTimer.remainingSec = fsTimer.workSec;
-        playTimerBeep(980, 0.2, 2);
-      } else if (fsTimer.phase === 'work') {
-        if (fsTimer.currentRound >= fsTimer.totalRounds) {
-          fsTimer.phase = 'done';
-          fsTimer.remainingSec = 0;
-          fsTimer.running = false;
-          clearInterval(fsTimer.intervalId);
-          playTimerBeep(1046, 0.22, 3);
-        } else if (fsTimer.restSec > 0) {
-          fsTimer.phase = 'rest';
-          fsTimer.remainingSec = fsTimer.restSec;
-          playTimerBeep(440, 0.25, 1);
-        } else {
-          fsTimer.currentRound++;
-          fsTimer.remainingSec = fsTimer.workSec;
-          playTimerBeep(980, 0.2, 2);
-        }
-      } else if (fsTimer.phase === 'rest') {
-        fsTimer.currentRound++;
-        fsTimer.phase = 'work';
-        fsTimer.remainingSec = fsTimer.workSec;
-        playTimerBeep(980, 0.2, 2);
+        updateFullScreenTimerUI();
+      } else {
+        advanceTimerPhase();
       }
     }
 
-    function renderFullScreenTimer() {
+    function formatClockSec(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function updateFullScreenTimerUI() {
       const overlay = document.getElementById('fsTimerOverlay');
       overlay.classList.remove('phase-prep', 'phase-work', 'phase-rest', 'phase-done');
       overlay.classList.add('phase-' + fsTimer.phase);
 
       document.getElementById('fsWorkoutTitle').textContent = fsTimer.title;
+      document.getElementById('fsClockDisplay').textContent = formatClockSec(fsTimer.remaining);
+      document.getElementById('fsRoundDisplay').textContent =
+        fsTimer.phase === 'done'
+          ? `Completed ${fsTimer.rounds} of ${fsTimer.rounds} Rounds!`
+          : `Round ${fsTimer.currentRound} of ${fsTimer.rounds}`;
 
-      const phaseBadge = document.getElementById('fsPhaseBadge');
-      if (fsTimer.phase === 'prep') {
-        phaseBadge.textContent = 'GET READY';
-        phaseBadge.style.color = 'var(--yellow)';
-      } else if (fsTimer.phase === 'work') {
-        phaseBadge.textContent = 'WORK';
-        phaseBadge.style.color = 'var(--green)';
-      } else if (fsTimer.phase === 'rest') {
-        phaseBadge.textContent = 'REST';
-        phaseBadge.style.color = '#93c5fd';
-      } else {
-        phaseBadge.textContent = 'COMPLETE!';
-        phaseBadge.style.color = 'var(--green)';
-      }
-
-      const mins = Math.floor(fsTimer.remainingSec / 60);
-      const secs = String(fsTimer.remainingSec % 60).padStart(2, '0');
-      document.getElementById('fsClockDisplay').textContent = `${String(mins).padStart(2, '0')}:${secs}`;
-      document.getElementById('fsRoundDisplay').textContent = fsTimer.phase === 'done'
-        ? `Finished all ${fsTimer.totalRounds} rounds!`
-        : `Round ${fsTimer.currentRound} of ${fsTimer.totalRounds}`;
-      document.getElementById('fsNextCue').textContent = `${fsTimer.workSec}s Work / ${fsTimer.restSec}s Rest`;
-
-      const queue = fsTimer.workQueue && fsTimer.workQueue.length ? fsTimer.workQueue : [fsTimer.title];
-      const currentExercise = queue[(fsTimer.currentRound - 1) % queue.length];
-      const nextExercise = queue[fsTimer.currentRound % queue.length];
-
+      const badge = document.getElementById('fsPhaseBadge');
       const actionLabel = document.getElementById('fsActionLabel');
       const actionText = document.getElementById('fsActionText');
       const actionSub = document.getElementById('fsActionSub');
 
+      const currentExName = fsTimer.workList[(fsTimer.currentRound - 1) % fsTimer.workList.length];
+      const nextRoundExName = fsTimer.workList[fsTimer.currentRound % fsTimer.workList.length];
+
       if (fsTimer.phase === 'prep') {
-        actionLabel.textContent = 'FIRST EXERCISE UP';
-        actionText.textContent = currentExercise;
-        actionSub.textContent = `Then Rest (${fsTimer.restSec}s): ${fsTimer.restInstruction}`;
+        badge.textContent = 'GET READY';
+        badge.style.color = '#fbbf24';
+        actionLabel.textContent = 'FIRST INTERVAL (' + fsTimer.workSec + 's)';
+        actionText.textContent = currentExName;
+        actionSub.textContent = `Followed by ${fsTimer.restSec}s Rest: ${fsTimer.restText}`;
       } else if (fsTimer.phase === 'work') {
-        actionLabel.textContent = 'CURRENT EXERCISE';
-        actionText.textContent = currentExercise;
-        actionSub.textContent = fsTimer.currentRound < fsTimer.totalRounds
-          ? `Next Rest (${fsTimer.restSec}s): ${fsTimer.restInstruction}`
+        badge.textContent = 'WORK';
+        badge.style.color = '#4ade80';
+        actionLabel.textContent = 'PERFORM NOW';
+        actionText.textContent = currentExName;
+        actionSub.textContent = fsTimer.currentRound < fsTimer.rounds
+          ? `Next Rest (${fsTimer.restSec}s): ${fsTimer.restText}`
           : 'Final Round — Finish Strong!';
       } else if (fsTimer.phase === 'rest') {
-        actionLabel.textContent = 'INTENDED REST';
-        actionText.textContent = fsTimer.restInstruction;
-        actionSub.textContent = fsTimer.currentRound < fsTimer.totalRounds
-          ? `Up Next (Round ${fsTimer.currentRound + 1}): ${nextExercise}`
-          : 'Almost Done!';
+        badge.textContent = 'REST';
+        badge.style.color = '#a5b4fc';
+        actionLabel.textContent = 'RECOVERY ACTION';
+        actionText.textContent = fsTimer.restText;
+        actionSub.textContent = `Up Next (Round ${fsTimer.currentRound + 1}): ${nextRoundExName}`;
       } else {
-        actionLabel.textContent = 'SESSION COMPLETE';
-        actionText.textContent = 'Great Work — Cool Down & Hydrate';
-        actionSub.textContent = 'Tap Done or Reset to run another block';
+        badge.textContent = 'COMPLETE';
+        badge.style.color = '#4ade80';
+        actionLabel.textContent = 'SESSION FINISHED';
+        actionText.textContent = 'Great Work — Hydrate & Recover';
+        actionSub.textContent = `Completed all ${fsTimer.rounds} intervals`;
       }
 
-      const startBtn = document.getElementById('fsStartPauseBtn');
-      if (fsTimer.phase === 'done') {
-        startBtn.textContent = '↺ Again';
+      document.getElementById('fsNextCue').textContent = `${fsTimer.workSec}s Work / ${fsTimer.restSec}s Rest`;
+      document.getElementById('fsStartPauseBtn').textContent = fsTimer.running ? '⏸ Pause' : (fsTimer.phase === 'done' ? '↺ Again' : '▶ Start');
+    }
+
+    /* ================= DYNAMIC PULL-UP PROGRESSION ENGINE ================= */
+    function getPullUpPrescription(maxPR, focusType) {
+      const m = Math.max(1, parseInt(maxPR, 10) || 7);
+      const adj = state.pullUpAdjustmentMode || 'standard';
+      let phaseLabel = '';
+      let restCue = '';
+      let sets = [];
+      let finisher = '';
+
+      if (m < 10) {
+        phaseLabel = 'Phase 1: Sub-Maximal Ladders (7→10)';
+        if (focusType === 'volume') {
+          restCue = 'Rest: 75–90s';
+          sets = [
+            Math.max(1, Math.round(m * 0.72)),
+            Math.max(1, Math.round(m * 0.72)),
+            Math.max(1, Math.round(m * 0.60)),
+            Math.max(1, Math.round(m * 0.60)),
+            Math.max(1, Math.round(m * 0.50))
+          ];
+          finisher = 'Focus: Crisp chin-over-bar reps, zero kipping.';
+        } else if (focusType === 'density') {
+          restCue = 'Rest: 60s strict';
+          const densityRep = Math.max(1, Math.round(m * 0.58));
+          sets = [densityRep, densityRep, densityRep, densityRep, densityRep];
+          finisher = 'Finisher: 2 × 3 slow eccentric negatives (5s lower) after Set 5.';
+        } else {
+          restCue = 'Rest: 2–3 min';
+          sets = [
+            Math.max(1, m - 1),
+            Math.max(1, Math.round(m * 0.75)),
+            Math.max(1, Math.round(m * 0.65)),
+            Math.max(1, Math.round(m * 0.55)),
+            Math.max(1, Math.round(m * 0.55))
+          ];
+          finisher = 'Tip: If Set 1 feels easy, push for ' + (m + 1) + ' reps to unlock a new PR!';
+        }
+      } else if (m < 15) {
+        phaseLabel = 'Phase 2: Endurance Clusters (10→15)';
+        if (focusType === 'volume') {
+          restCue = 'Rest: 90s';
+          sets = [
+            Math.round(m * 0.75),
+            Math.round(m * 0.70),
+            Math.round(m * 0.65),
+            Math.round(m * 0.60),
+            Math.round(m * 0.55)
+          ];
+          finisher = 'Keep tempo smooth: 1s up, 2s controlled down.';
+        } else if (focusType === 'density') {
+          restCue = 'Rest: 60s EMOM-style';
+          const rep = Math.round(m * 0.60);
+          sets = [rep, rep, rep, rep, rep];
+          finisher = 'Finisher: 30s active dead hang immediately after Set 5.';
+        } else {
+          restCue = 'Rest: 2.5 min';
+          sets = [
+            m - 1,
+            Math.round(m * 0.80),
+            Math.round(m * 0.70),
+            Math.round(m * 0.60),
+            Math.round(m * 0.55)
+          ];
+          finisher = 'Challenge Set 1 for ' + (m + 1) + ' reps when fresh.';
+        }
       } else {
-        startBtn.textContent = fsTimer.running ? '⏸ Pause' : '▶ Start';
+        phaseLabel = 'Phase 3: High-Rep Stamina (15→20+)';
+        if (focusType === 'volume') {
+          restCue = 'Rest: 90s';
+          sets = [
+            Math.round(m * 0.80),
+            Math.round(m * 0.75),
+            Math.round(m * 0.70),
+            Math.round(m * 0.65),
+            Math.round(m * 0.60)
+          ];
+          finisher = 'Focus on breathing rhythm at the bottom of every rep.';
+        } else if (focusType === 'density') {
+          restCue = 'Rest: 60s strict';
+          const rep = Math.round(m * 0.65);
+          sets = [rep, rep, rep, rep, rep];
+          finisher = 'Finisher: 1 max-effort rest-pause mini-set (+3–4 reps) after 15s breath.';
+        } else {
+          restCue = 'Rest: 3 min';
+          sets = [
+            m - 1,
+            Math.round(m * 0.85),
+            Math.round(m * 0.75),
+            Math.round(m * 0.65),
+            Math.round(m * 0.60)
+          ];
+          finisher = 'Test max unbroken reps on Set 1 when fully rested!';
+        }
       }
+
+      if (adj === 'testMax' && focusType === 'strength') {
+        sets[0] = m + 1;
+        phaseLabel += ' • Max Test';
+        finisher = `Auto-Calibration Active: Attempt ${m + 1} strict unbroken reps on Set 1 while fresh!`;
+      } else if (adj === 'extraEccentrics') {
+        finisher = 'Auto-Calibration Active: Add 2 × 4 slow 5-sec eccentric negatives after Set 5 to build pulling strength.';
+      }
+
+      const targetTotal = sets.reduce((a, b) => a + b, 0);
+      return { phaseLabel, restCue, sets, finisher, targetTotal };
     }
 
-    function addRoutineTask() {
-      const nameEl = document.getElementById('newRoutineInput');
-      const prescEl = document.getElementById('newRoutinePrescription');
-      const name = nameEl.value.trim();
-      if (!name) return;
-      const prescription = prescEl.value.trim() || '3 sets × 12 reps';
-      const dayKey = state.selectedDayKey || DAY_KEYS[new Date().getDay()];
-      if (!state.customExercises[dayKey]) state.customExercises[dayKey] = [];
-      state.customExercises[dayKey].push({
-        id: 'c_' + Date.now(),
-        name,
-        prescription,
-        cue: 'Custom added exercise'
-      });
-      nameEl.value = '';
-      prescEl.value = '';
-      saveState();
-      renderFitness();
-      showToast('Added custom exercise.');
-    }
+    function renderFitness() {
+      const t = activeFitnessLogDate || todayStr();
+      const isBackfill = t !== todayStr();
 
-    function deleteCustomExercise(dayKey, id) {
-      state.customExercises[dayKey] = (state.customExercises[dayKey] || []).filter(t => t.id !== id);
-      saveState();
-      renderFitness();
-    }
+      const fBanner = document.getElementById('fitnessDateBanner');
+      if (fBanner) fBanner.classList.toggle('backfill-active', isBackfill);
+      const fLabel = document.getElementById('fitnessLogDateLabel');
+      if (fLabel) fLabel.textContent = formatHumanDate(t);
+      const fPicker = document.getElementById('fitnessLogDatePicker');
+      if (fPicker) {
+        fPicker.value = t;
+        fPicker.max = todayStr();
+      }
+      const fResetBtn = document.getElementById('fitnessTodayResetBtn');
+      if (fResetBtn) fResetBtn.style.display = isBackfill ? 'inline-block' : 'none';
 
-    // --- CALORIES & BODY METRICS ---
-    function renderBody() {
-      const today = todayStr();
-      const entries = state.calorieLogs[today] || [];
-      const totalCal = entries.reduce((sum, e) => sum + (Number(e.kcal) || 0), 0);
-      const totalProtein = entries.reduce((sum, e) => sum + (Number(e.protein) || 0), 0);
-      const totalCarbs = entries.reduce((sum, e) => sum + (Number(e.carbs) || 0), 0);
-      const totalFat = entries.reduce((sum, e) => sum + (Number(e.fat) || 0), 0);
+      const todayKey = DAY_KEYS[new Date().getDay()];
+      const activeDayKey = state.selectedDayKey || todayKey;
+      const dayPlan = WEEKLY_SPLIT[activeDayKey] || WEEKLY_SPLIT.mon;
 
-      const calTarget = state.calTarget || 2200;
-      const proteinTarget = state.proteinTarget || 165;
-      const carbsTarget = state.carbsTarget || 190;
-      const fatTarget = state.fatTarget || 65;
+      // Render 7-Day Selector Pills
+      const pillBar = document.getElementById('dayPillBar');
+      pillBar.innerHTML = DAY_KEYS.map((k, idx) => {
+        const isToday = k === todayKey;
+        const isSel = k === activeDayKey;
+        return `<button class="day-pill ${isToday ? 'today-ring' : ''} ${isSel ? 'selected' : ''}" onclick="selectDay('${k}')">${DAY_SHORT[idx]}</button>`;
+      }).join('');
 
-      const pct = Math.min(100, Math.round((totalCal / calTarget) * 100));
-      document.getElementById('calSummaryText').textContent = `${totalCal} / ${calTarget} kcal`;
-      const fill = document.getElementById('calProgressFill');
-      fill.style.width = pct + '%';
-      fill.style.background = totalCal > calTarget ? 'var(--red)' : 'var(--green)';
+      // Pull-Up Card Update
+      const setsLogged = state.pullUpLogs[t] || [];
+      const totalReps = setsLogged.reduce((a, b) => a + b, 0);
+      const focusForPresc = dayPlan.hasPullUps ? dayPlan.puFocus : 'strength';
+      const presc = getPullUpPrescription(state.maxPullUpSet, focusForPresc);
 
-      const protPct = Math.min(100, Math.round((totalProtein / proteinTarget) * 100));
-      const protRem = Math.max(0, proteinTarget - totalProtein);
-      const protHit = totalProtein >= proteinTarget;
-      document.getElementById('proteinSummaryText').textContent = protHit
-        ? `${totalProtein} / ${proteinTarget}g (Goal Hit! ✓)`
-        : `${totalProtein} / ${proteinTarget}g (${protRem}g left)`;
-      document.getElementById('proteinSummaryText').style.color = protHit ? 'var(--green)' : 'var(--accent)';
-      const protFill = document.getElementById('proteinProgressFill');
-      protFill.style.width = protPct + '%';
-      protFill.style.background = protHit ? 'var(--green)' : 'var(--accent)';
+      document.getElementById('puCardGoalTitle').textContent = `Pull-Up Engine (Goal: ${state.pullUpGoal || 20})`;
+      document.getElementById('puTodayTotal').textContent = totalReps;
+      document.getElementById('puMaxSet').textContent = state.maxPullUpSet;
+      document.getElementById('headerMaxBadge').textContent = state.maxPullUpSet;
+      document.getElementById('puTargetTotal').textContent = presc.targetTotal;
 
-      document.getElementById('macroProteinPill').textContent = `${totalProtein} / ${proteinTarget}g`;
-      document.getElementById('macroProteinPill').style.color = protHit ? 'var(--green)' : 'var(--accent)';
-      document.getElementById('macroCarbsPill').textContent = `${totalCarbs} / ${carbsTarget}g`;
-      document.getElementById('macroFatPill').textContent = `${totalFat} / ${fatTarget}g`;
+      document.getElementById('puPhaseLabel').textContent = dayPlan.hasPullUps
+        ? presc.phaseLabel
+        : `Recovery Day (Next Pull-Up Target: ${presc.targetTotal} reps)`;
+      document.getElementById('puRestCue').textContent = presc.restCue;
+      document.getElementById('puFinisherNote').textContent = dayPlan.hasPullUps
+        ? presc.finisher
+        : 'Rest day from pull-ups — let lats & tendons recover for your next pull-up session.';
 
-      const calList = document.getElementById('calLogList');
-      calList.innerHTML = entries.map((e, idx) => {
-        const p = Number(e.protein) || 0;
-        const c = Number(e.carbs) || 0;
-        const f = Number(e.fat) || 0;
-        const macroLine = (p || c || f)
-          ? `<div style="font-size:0.75rem; color:var(--muted); margin-top:2px;"><span style="color:var(--accent); font-weight:600;">${p}g P</span> &bull; ${c}g C &bull; ${f}g F</div>`
+      const setButtonsEl = document.getElementById('puSetButtons');
+      setButtonsEl.innerHTML = presc.sets.map((targetRep, idx) => {
+        const doneRep = setsLogged[idx];
+        const isDone = doneRep !== undefined;
+        return `
+          <button class="pu-set-btn ${isDone ? 'completed' : ''}" onclick="logPrescribedSet(${targetRep})">
+            <span class="set-num">Set ${idx + 1}</span>
+            <span class="set-reps">${isDone ? doneRep + '✓' : targetRep}</span>
+          </button>
+        `;
+      }).join('');
+
+      const listEl = document.getElementById('puSetList');
+      const dateTag = isBackfill ? formatShortDatePill(t) + '\'s' : 'Today\'s';
+      if (setsLogged.length === 0) {
+        listEl.textContent = `Tap a prescribed Set button above (or enter custom reps) to log for ${formatShortDatePill(t)}.`;
+      } else {
+        listEl.innerHTML = `${dateTag} Logged Sets: ` + setsLogged.map((r, idx) =>
+          `<span class="badge ok" style="margin-bottom:4px;">S${idx + 1}: ${r}</span>`
+        ).join(' ') + ` <button class="danger" style="margin-left:6px; padding:2px 6px;" onclick="undoLastPullUp()">Undo</button>`;
+      }
+
+      // Render Daily Workout Checklist
+      document.getElementById('workoutDayTitle').textContent = dayPlan.title;
+      document.getElementById('workoutDaySubtitle').textContent = dayPlan.subtitle;
+
+      const customForDay = state.customExercises[activeDayKey] || [];
+      const allExercises = [...dayPlan.exercises, ...customForDay];
+      const completed = state.routineLogs[t] || [];
+
+      const doneCount = allExercises.filter(item => completed.includes(item.id)).length;
+      document.getElementById('routineScore').textContent = `${doneCount}/${allExercises.length}`;
+      const pct = allExercises.length ? Math.round((doneCount / allExercises.length) * 100) : 0;
+      document.getElementById('workoutProgressFill').style.width = pct + '%';
+
+      const rEl = document.getElementById('routineList');
+      rEl.innerHTML = allExercises.map(item => {
+        const isDone = completed.includes(item.id);
+        const isCustom = item.id.startsWith('cust_');
+        const isExpanded = expandedExerciseIds.has(item.id);
+        const timerCfg = getTimerConfigForExercise(item);
+        const timerBtnHtml = timerCfg
+          ? `<button class="launch-timer-btn" onclick="openFullScreenTimer('${item.name.replace(/'/g, "\\'")}', ${timerCfg.workSec}, ${timerCfg.restSec}, ${timerCfg.rounds}, ${JSON.stringify(timerCfg.workList).replace(/"/g, '&quot;')}, '${timerCfg.restText.replace(/'/g, "\\'")}')">⏱ Timer</button>`
           : '';
         return `
-          <div class="list-row">
-            <div>
-              <div>${escapeHtml(e.name)}</div>
-              ${macroLine}
+          <div class="workout-item">
+            <div class="check-left" onclick="toggleRoutine('${item.id}')">
+              <div class="checkbox ${isDone ? 'checked' : ''}">${isDone ? '✓' : ''}</div>
+              <div style="flex:1;">
+                <div class="${isDone ? 'done-text' : ''}" style="font-weight:600; font-size:0.93rem;">${item.name}</div>
+                <div class="workout-meta">${item.prescription}</div>
+                ${item.cue ? `<div class="workout-cue">${item.cue}</div>` : ''}
+                ${isExpanded ? `
+                  <div class="workout-detail-box open" onclick="event.stopPropagation()">
+                    <div class="detail-line"><span class="detail-label">Target:</span>${item.focus || 'General Strength & Conditioning'}</div>
+                    <div class="detail-line"><span class="detail-label">How-To:</span>${item.steps || item.cue || 'Perform with strict control and full range of motion.'}</div>
+                    ${item.mistake ? `<div class="detail-line"><span class="detail-label">Form Check:</span>${item.mistake}</div>` : ''}
+                  </div>
+                ` : ''}
+              </div>
             </div>
-            <div style="display:flex; align-items:center;">
-              <strong>${e.kcal} kcal</strong>
-              <button class="danger" style="margin-left:8px;" onclick="deleteCalEntry(${idx})">✕</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${timerBtnHtml}
+              <button class="detail-toggle-btn ${isExpanded ? 'open' : ''}" onclick="toggleExerciseDetail('${item.id}')">${isExpanded ? 'Hide ▴' : 'How-To ▾'}</button>
+              ${isCustom ? `<button class="danger" onclick="deleteRoutineTask('${activeDayKey}', '${item.id}')">✕</button>` : ''}
             </div>
           </div>
         `;
       }).join('');
-
-      const hist = document.getElementById('metricsHistory');
-      const recent = [...state.bodyMetrics].reverse().slice(0, 7);
-      hist.innerHTML = recent.length ? recent.map(m => `
-        <div class="list-row">
-          <span style="color:var(--muted);">${m.date}</span>
-          <span>
-            ${m.weight ? `<strong>${m.weight} lbs</strong>` : ''}
-            ${m.waist ? ` &bull; W: ${m.waist}"` : ''}
-            ${m.chest ? ` &bull; C: ${m.chest}"` : ''}
-            ${m.arms ? ` &bull; A: ${m.arms}"` : ''}
-          </span>
-        </div>
-      `).join('') : '<div style="font-size:0.85rem; color:var(--muted);">No body measurements logged yet.</div>';
-
-      renderBodyTabWeightGraph();
     }
 
-    let bodyWeightChartLimit = 14;
+    function logPrescribedSet(reps) {
+      recordPullUpReps(reps);
+    }
 
-    function setBodyWeightRange(limit, btn) {
-      bodyWeightChartLimit = limit;
-      document.querySelectorAll('#bodyWeightRangeBtns button').forEach(b => {
-        b.style.borderColor = 'var(--border)';
-        b.style.color = 'var(--text)';
-      });
-      if (btn) {
-        btn.style.borderColor = 'var(--accent)';
-        btn.style.color = 'var(--accent)';
+    function logPullUpSet() {
+      const inp = document.getElementById('puRepsInput');
+      const reps = parseInt(inp.value, 10);
+      if (!reps || reps <= 0) return;
+      inp.value = '';
+      recordPullUpReps(reps);
+    }
+
+    function recordPullUpReps(reps) {
+      const t = activeFitnessLogDate || todayStr();
+      if (!state.pullUpLogs[t]) state.pullUpLogs[t] = [];
+      state.pullUpLogs[t].push(reps);
+
+      if (reps > state.maxPullUpSet) {
+        state.maxPullUpSet = reps;
+        showToast(`🔥 New Pull-Up PR: ${reps} reps! Sets auto-adjusted.`);
+      } else {
+        showToast(`Logged ${reps} pull-ups (${formatShortDatePill(t)})!`);
       }
-      renderBodyTabWeightGraph();
-    }
 
-    function renderBodyTabWeightGraph() {
-      const targetW = parseFloat(state.targetWeight) || 155;
-      const badgeEl = document.getElementById('bodyWeightGoalBadge');
-      const goalLblEl = document.getElementById('bodyChartGoalLabel');
-      if (badgeEl) badgeEl.textContent = `Goal: ${targetW} lbs`;
-      if (goalLblEl) goalLblEl.textContent = targetW;
-
-      const weightLogs = (state.bodyMetrics || [])
-        .filter(m => typeof m.weight === 'number' && !isNaN(m.weight))
-        .sort((a, b) => a.date.localeCompare(b.date));
-      const sliced = bodyWeightChartLimit > 0 ? weightLogs.slice(-bodyWeightChartLimit) : weightLogs;
-      renderWeightSvgChart(sliced, targetW, 'bodyTabWeightChart');
-    }
-
-    function quickAddCal(kcal, name, protein = 0, carbs = 0, fat = 0) {
-      const today = todayStr();
-      if (!state.calorieLogs[today]) state.calorieLogs[today] = [];
-      state.calorieLogs[today].push({
-        name,
-        kcal: Number(kcal) || 0,
-        protein: Number(protein) || 0,
-        carbs: Number(carbs) || 0,
-        fat: Number(fat) || 0
-      });
       saveState();
-      renderBody();
-      const protMsg = protein ? ` • +${protein}g protein` : '';
-      showToast(`Logged ${name} (${kcal} kcal${protMsg})`);
-      renderDailyHistory();
+      renderFitness();
+      if (t === todayStr()) startRestTimer(90);
     }
 
-    function addCalorieEntry() {
-      const nameEl = document.getElementById('calFoodName');
-      const weightEl = document.getElementById('calFoodWeight');
-      const kcalEl = document.getElementById('calAmount');
-      const protEl = document.getElementById('calProtein');
-      const carbEl = document.getElementById('calCarbs');
-      const fatEl = document.getElementById('calFat');
-
-      const protein = parseInt(protEl.value, 10) || 0;
-      const carbs = parseInt(carbEl.value, 10) || 0;
-      const fat = parseInt(fatEl.value, 10) || 0;
-      let kcal = parseInt(kcalEl.value, 10) || 0;
-
-      // Auto-estimate calories from macros if kcal left blank
-      if (!kcal && (protein || carbs || fat)) {
-        kcal = (protein * 4) + (carbs * 4) + (fat * 9);
+    function undoLastPullUp() {
+      const t = activeFitnessLogDate || todayStr();
+      if (state.pullUpLogs[t] && state.pullUpLogs[t].length > 0) {
+        state.pullUpLogs[t].pop();
+        saveState();
+        renderFitness();
       }
-      if (!kcal && !protein && !carbs && !fat) return;
-
-      const rawName = nameEl.value.trim() || 'Food Entry';
-      const rawWeight = weightEl ? weightEl.value.trim() : '';
-      const fullName = rawWeight && !rawName.toLowerCase().includes(rawWeight.toLowerCase())
-        ? `${rawName} (${rawWeight})`
-        : rawName;
-
-      quickAddCal(kcal, fullName, protein, carbs, fat);
-      nameEl.value = '';
-      if (weightEl) weightEl.value = '';
-      kcalEl.value = '';
-      protEl.value = '';
-      carbEl.value = '';
-      fatEl.value = '';
-      const estBar = document.getElementById('foodEstimateBar');
-      if (estBar) estBar.style.display = 'none';
     }
 
-    // --- FOOD & WEIGHT MACRO ESTIMATOR ---
-    // Nutritional values per 100g (cooked/standard edible portion) + default unit weight in grams
-    const FOOD_MACRO_DB = [
-      { keys: ['chicken breast', 'chicken', 'grilled chicken', 'rotisserie chicken'], kcal: 165, p: 31, c: 0, f: 3.6, defaultGrams: 170, label: 'Chicken Breast' },
-      { keys: ['chicken thigh', 'thighs'], kcal: 209, p: 26, c: 0, f: 10.9, defaultGrams: 170, label: 'Chicken Thigh' },
-      { keys: ['turkey', 'ground turkey', 'turkey breast'], kcal: 170, p: 29, c: 0, f: 5, defaultGrams: 170, label: 'Turkey' },
-      { keys: ['steak', 'sirloin', 'ribeye', 'beef', 'filet'], kcal: 250, p: 26, c: 0, f: 15, defaultGrams: 225, label: 'Beef / Steak' },
-      { keys: ['ground beef', 'lean beef', 'hamburger', 'burger patty'], kcal: 215, p: 26, c: 0, f: 12, defaultGrams: 170, label: 'Ground Beef (90/10)' },
-      { keys: ['salmon', 'fish', 'trout'], kcal: 208, p: 20, c: 0, f: 13, defaultGrams: 170, label: 'Salmon' },
-      { keys: ['tuna', 'tilapia', 'cod', 'white fish', 'shrimp'], kcal: 115, p: 24, c: 0, f: 1.5, defaultGrams: 170, label: 'Lean Fish / Tuna / Shrimp' },
-      { keys: ['pork', 'pork chop', 'pork tenderloin'], kcal: 195, p: 27, c: 0, f: 9, defaultGrams: 170, label: 'Pork' },
-      { keys: ['bacon'], kcal: 541, p: 37, c: 1.4, f: 42, defaultGrams: 30, label: 'Bacon' },
-      { keys: ['egg white', 'egg whites'], kcal: 52, p: 11, c: 0.7, f: 0.2, defaultGrams: 150, label: 'Egg Whites' },
-      { keys: ['egg', 'eggs', 'scrambled eggs', 'fried egg', 'boiled egg'], kcal: 143, p: 12.6, c: 0.7, f: 9.5, defaultGrams: 150, unitGrams: 50, label: 'Eggs (Whole)' },
-      { keys: ['greek yogurt', 'yogurt', 'skyr'], kcal: 73, p: 10.3, c: 3.6, f: 1.9, defaultGrams: 200, cupGrams: 245, label: 'Greek Yogurt' },
-      { keys: ['cottage cheese'], kcal: 98, p: 11.1, c: 3.4, f: 4.3, defaultGrams: 225, cupGrams: 225, label: 'Cottage Cheese' },
-      { keys: ['whey', 'protein powder', 'protein shake', 'casein'], kcal: 406, p: 78.1, c: 9.4, f: 3.1, defaultGrams: 32, unitGrams: 32, label: 'Whey Protein' },
-      { keys: ['milk', 'whole milk', '2% milk'], kcal: 50, p: 3.4, c: 4.8, f: 2, defaultGrams: 240, cupGrams: 240, label: 'Milk' },
-      { keys: ['cheese', 'cheddar', 'mozzarella'], kcal: 360, p: 24, c: 2, f: 28, defaultGrams: 28, label: 'Cheese' },
-      { keys: ['white rice', 'rice', 'jasmine rice', 'basmati rice', 'brown rice'], kcal: 130, p: 2.7, c: 28, f: 0.3, defaultGrams: 185, cupGrams: 185, label: 'Cooked Rice' },
-      { keys: ['oats', 'oatmeal'], kcal: 379, p: 13.2, c: 67.7, f: 6.5, defaultGrams: 60, cupGrams: 80, label: 'Dry Oats' },
-      { keys: ['potato', 'potatoes', 'baked potato', 'russet'], kcal: 87, p: 1.9, c: 20.1, f: 0.1, defaultGrams: 200, label: 'Potato' },
-      { keys: ['sweet potato', 'yam'], kcal: 90, p: 2, c: 20.7, f: 0.1, defaultGrams: 200, label: 'Sweet Potato' },
-      { keys: ['pasta', 'spaghetti', 'noodles'], kcal: 158, p: 5.8, c: 30.9, f: 0.9, defaultGrams: 180, cupGrams: 140, label: 'Cooked Pasta' },
-      { keys: ['bread', 'toast', 'sourdough', 'bagel'], kcal: 265, p: 9, c: 49, f: 3.2, defaultGrams: 65, unitGrams: 32, label: 'Bread / Toast' },
-      { keys: ['tortilla', 'wrap'], kcal: 300, p: 8, c: 50, f: 7, defaultGrams: 50, unitGrams: 50, label: 'Tortilla' },
-      { keys: ['beans', 'black beans', 'lentils', 'chickpeas'], kcal: 132, p: 8.9, c: 23.7, f: 0.5, defaultGrams: 170, cupGrams: 170, label: 'Beans / Lentils' },
-      { keys: ['banana'], kcal: 89, p: 1.1, c: 22.8, f: 0.3, defaultGrams: 118, unitGrams: 118, label: 'Banana' },
-      { keys: ['apple'], kcal: 52, p: 0.3, c: 13.8, f: 0.2, defaultGrams: 180, unitGrams: 180, label: 'Apple' },
-      { keys: ['berries', 'blueberries', 'strawberries'], kcal: 50, p: 0.7, c: 12, f: 0.3, defaultGrams: 150, cupGrams: 150, label: 'Berries' },
-      { keys: ['avocado'], kcal: 160, p: 2, c: 8.5, f: 14.7, defaultGrams: 100, unitGrams: 150, label: 'Avocado' },
-      { keys: ['peanut butter', 'almond butter'], kcal: 588, p: 25, c: 20, f: 50, defaultGrams: 32, unitGrams: 16, label: 'Peanut / Nut Butter' },
-      { keys: ['almonds', 'nuts', 'walnuts', 'cashews'], kcal: 579, p: 21, c: 21, f: 50, defaultGrams: 28, label: 'Nuts' },
-      { keys: ['olive oil', 'butter', 'oil'], kcal: 884, p: 0, c: 0, f: 100, defaultGrams: 14, unitGrams: 14, label: 'Oil / Butter' },
-      { keys: ['broccoli', 'veggies', 'vegetables', 'spinach', 'asparagus', 'green beans'], kcal: 35, p: 2.5, c: 7, f: 0.4, defaultGrams: 150, cupGrams: 90, label: 'Vegetables' }
+    function adjustMaxPrompt() {
+      openSettings();
+      setTimeout(() => document.getElementById('maxPullUpInput').focus(), 100);
+    }
+
+    function startRestTimer(seconds) {
+      clearInterval(restInterval);
+      let rem = seconds;
+      const disp = document.getElementById('restTimerDisplay');
+      disp.style.color = '#eab308';
+      disp.textContent = `Rest: ${rem}s`;
+      restInterval = setInterval(() => {
+        rem--;
+        if (rem <= 0) {
+          clearInterval(restInterval);
+          disp.style.color = '#22c55e';
+          disp.textContent = 'Rest: Go!';
+        } else {
+          disp.textContent = `Rest: ${rem}s`;
+        }
+      }, 1000);
+    }
+
+    function toggleRoutine(id) {
+      const t = activeFitnessLogDate || todayStr();
+      if (!state.routineLogs[t]) state.routineLogs[t] = [];
+      const idx = state.routineLogs[t].indexOf(id);
+      if (idx > -1) state.routineLogs[t].splice(idx, 1);
+      else state.routineLogs[t].push(id);
+      saveState();
+      renderFitness();
+    }
+
+    function addRoutineTask() {
+      const nameInp = document.getElementById('newRoutineInput');
+      const prescInp = document.getElementById('newRoutinePrescription');
+      const name = nameInp.value.trim();
+      const prescription = prescInp.value.trim() || '3 sets';
+      if (!name) return;
+      const activeDayKey = state.selectedDayKey || DAY_KEYS[new Date().getDay()];
+      if (!state.customExercises[activeDayKey]) state.customExercises[activeDayKey] = [];
+      state.customExercises[activeDayKey].push({
+        id: 'cust_' + Date.now(),
+        name,
+        prescription,
+        cue: 'Custom exercise',
+        focus: 'Custom Movement',
+        steps: 'Execute with strict control, steady breathing, and full range of motion.',
+        mistake: 'Prioritize clean form over rushing reps.'
+      });
+      nameInp.value = '';
+      prescInp.value = '';
+      saveState();
+      renderFitness();
+    }
+
+    function deleteRoutineTask(dayKey, id) {
+      state.customExercises[dayKey] = (state.customExercises[dayKey] || []).filter(r => r.id !== id);
+      saveState();
+      renderFitness();
+    }
+
+    /* ================= FOOD & WEIGHT MACRO ESTIMATOR ================= */
+    const FOOD_DB = [
+      { keys: ['chicken breast', 'chicken', 'grilled chicken'], label: 'Chicken Breast (cooked)', kcal100: 165, p100: 31, c100: 0, f100: 3.6, unitGrams: 140, unitName: 'breast' },
+      { keys: ['chicken thigh', 'thighs'], label: 'Chicken Thigh (boneless)', kcal100: 209, p100: 26, c100: 0, f100: 10.9, unitGrams: 115, unitName: 'thigh' },
+      { keys: ['steak', 'ribeye', 'sirloin', 'beef steak', 'filet'], label: 'Beef Steak (Sirloin/Lean)', kcal100: 217, p100: 27, c100: 0, f100: 11.8, unitGrams: 225, unitName: 'steak' },
+      { keys: ['ground beef', 'beef', 'burger', 'hamburger'], label: 'Ground Beef (90/10 Lean)', kcal100: 215, p100: 26, c100: 0, f100: 11.5, unitGrams: 113, unitName: 'patty' },
+      { keys: ['ground turkey', 'turkey'], label: 'Ground Turkey (93/7 Lean)', kcal100: 170, p100: 27, c100: 0, f100: 6.5, unitGrams: 113, unitName: 'serving' },
+      { keys: ['salmon', 'fish'], label: 'Salmon Fillet', kcal100: 208, p100: 20, c100: 0, f100: 13, unitGrams: 170, unitName: 'fillet' },
+      { keys: ['tuna'], label: 'Tuna (canned in water)', kcal100: 116, p100: 26, c100: 0, f100: 0.8, unitGrams: 140, unitName: 'can' },
+      { keys: ['shrimp', 'prawns'], label: 'Shrimp (cooked)', kcal100: 99, p100: 24, c100: 0.2, f100: 0.3, unitGrams: 100, unitName: 'serving' },
+      { keys: ['pork chop', 'pork loin', 'pork'], label: 'Pork Loin / Chop (lean)', kcal100: 195, p100: 27, c100: 0, f100: 9, unitGrams: 150, unitName: 'chop' },
+      { keys: ['bacon'], label: 'Bacon (cooked)', kcal100: 541, p100: 37, c100: 1.4, f100: 42, unitGrams: 10, unitName: 'slice' },
+      { keys: ['egg white', 'egg whites'], label: 'Egg Whites', kcal100: 52, p100: 11, c100: 0.7, f100: 0.2, unitGrams: 33, unitName: 'egg white' },
+      { keys: ['egg', 'eggs'], label: 'Whole Eggs (Large)', kcal100: 143, p100: 12.6, c100: 0.7, f100: 9.5, unitGrams: 50, unitName: 'egg' },
+      { keys: ['greek yogurt', 'yogurt'], label: 'Greek Yogurt (0% Plain)', kcal100: 59, p100: 10.3, c100: 3.6, f100: 0.4, unitGrams: 170, unitName: 'cup' },
+      { keys: ['cottage cheese'], label: 'Cottage Cheese (Low-Fat)', kcal100: 82, p100: 11, c100: 4.3, f100: 2.3, unitGrams: 226, unitName: 'cup' },
+      { keys: ['whey', 'protein powder', 'protein shake'], label: 'Whey Protein Powder', kcal100: 394, p100: 75.8, c100: 9.1, f100: 3.0, unitGrams: 33, unitName: 'scoop' },
+      { keys: ['milk'], label: 'Milk (2% Reduced Fat)', kcal100: 50, p100: 3.3, c100: 4.8, f100: 2.0, unitGrams: 244, unitName: 'cup' },
+      { keys: ['cheese', 'cheddar', 'mozzarella'], label: 'Cheese (Cheddar/Mozzarella)', kcal100: 350, p100: 24, c100: 2, f100: 27, unitGrams: 28, unitName: 'slice/oz' },
+      { keys: ['white rice', 'jasmine rice', 'basmati rice', 'rice'], label: 'White Rice (cooked)', kcal100: 130, p100: 2.7, c100: 28, f100: 0.3, unitGrams: 158, unitName: 'cup' },
+      { keys: ['brown rice'], label: 'Brown Rice (cooked)', kcal100: 112, p100: 2.6, c100: 23.5, f100: 0.9, unitGrams: 195, unitName: 'cup' },
+      { keys: ['oats', 'oatmeal'], label: 'Rolled Oats (dry weight)', kcal100: 379, p100: 13.2, c100: 67.7, f100: 6.5, unitGrams: 40, unitName: '1/2 cup dry' },
+      { keys: ['sweet potato', 'sweet potatoes', 'yam'], label: 'Sweet Potato (cooked)', kcal100: 90, p100: 2.0, c100: 20.7, f100: 0.1, unitGrams: 150, unitName: 'potato' },
+      { keys: ['potato', 'potatoes', 'russet'], label: 'Potato (baked/boiled)', kcal100: 87, p100: 1.9, c100: 20.1, f100: 0.1, unitGrams: 170, unitName: 'potato' },
+      { keys: ['pasta', 'spaghetti', 'noodles'], label: 'Pasta (cooked)', kcal100: 158, p100: 5.8, c100: 30.9, f100: 0.9, unitGrams: 140, unitName: 'cup' },
+      { keys: ['bread', 'toast', 'sourdough'], label: 'Bread / Toast', kcal100: 265, p100: 9, c100: 49, f100: 3.2, unitGrams: 30, unitName: 'slice' },
+      { keys: ['banana', 'bananas'], label: 'Banana', kcal100: 89, p100: 1.1, c100: 22.8, f100: 0.3, unitGrams: 118, unitName: 'banana' },
+      { keys: ['apple', 'apples'], label: 'Apple', kcal100: 52, p100: 0.3, c100: 13.8, f100: 0.2, unitGrams: 182, unitName: 'apple' },
+      { keys: ['berries', 'blueberries', 'strawberries'], label: 'Mixed Berries', kcal100: 50, p100: 0.8, c100: 12, f100: 0.3, unitGrams: 145, unitName: 'cup' },
+      { keys: ['avocado'], label: 'Avocado', kcal100: 160, p100: 2.0, c100: 8.5, f100: 14.7, unitGrams: 150, unitName: 'avocado' },
+      { keys: ['peanut butter', 'almond butter'], label: 'Peanut / Almond Butter', kcal100: 588, p100: 25, c100: 20, f100: 50, unitGrams: 16, unitName: 'tbsp' },
+      { keys: ['almonds', 'nuts', 'walnuts', 'cashews'], label: 'Mixed Nuts / Almonds', kcal100: 579, p100: 21, c100: 21, f100: 50, unitGrams: 28, unitName: 'oz' },
+      { keys: ['olive oil', 'butter', 'oil'], label: 'Olive Oil / Butter', kcal100: 884, p100: 0, c100: 0, f100: 100, unitGrams: 14, unitName: 'tbsp' },
+      { keys: ['broccoli', 'asparagus', 'green beans', 'spinach', 'veggies', 'vegetables'], label: 'Green Vegetables (cooked)', kcal100: 35, p100: 2.5, c100: 7, f100: 0.4, unitGrams: 100, unitName: 'cup' }
     ];
 
     let currentFoodEstimate = null;
 
-    function parseFoodWeightToGrams(weightInput, foodEntry) {
-      const raw = (weightInput || '').trim().toLowerCase();
+    function parseWeightToGrams(weightStr, foodItem) {
+      const raw = (weightStr || '').trim().toLowerCase();
       if (!raw) {
-        return { grams: foodEntry.defaultGrams, desc: `${Math.round(foodEntry.defaultGrams / 28.35)} oz / ${foodEntry.defaultGrams}g default` };
+        return { grams: foodItem.unitGrams, desc: `1 ${foodItem.unitName} (~${foodItem.unitGrams}g)` };
       }
-
-      const match = raw.match(/(\d+(?:\.\d+)?)\s*(oz|ounce|ounces|g|gram|grams|lb|lbs|pound|pounds|kg|cup|cups|tbsp|scoop|scoops|egg|eggs|slice|slices|piece|pieces)?/);
+      const match = raw.match(/^([0-9]*\.?[0-9]+)\s*(.*)$/);
       if (!match) {
-        return { grams: foodEntry.defaultGrams, desc: `${foodEntry.defaultGrams}g default` };
+        return { grams: foodItem.unitGrams, desc: `1 ${foodItem.unitName} (~${foodItem.unitGrams}g)` };
+      }
+      const qty = parseFloat(match[1]);
+      const unit = (match[2] || '').trim();
+      if (!qty || qty <= 0) {
+        return { grams: foodItem.unitGrams, desc: `1 ${foodItem.unitName}` };
       }
 
-      const num = parseFloat(match[1]);
-      const unit = match[2] || '';
-
-      if (unit.startsWith('oz') || unit.startsWith('ounce')) {
-        return { grams: num * 28.3495, desc: `${num} oz` };
+      if (unit.startsWith('oz') || unit.includes('ounce')) {
+        return { grams: qty * 28.35, desc: `${qty} oz` };
       }
-      if (unit.startsWith('lb') || unit.startsWith('pound')) {
-        return { grams: num * 453.592, desc: `${num} lb` };
-      }
-      if (unit === 'kg') {
-        return { grams: num * 1000, desc: `${num} kg` };
+      if (unit.startsWith('lb') || unit.includes('pound')) {
+        return { grams: qty * 453.59, desc: `${qty} lb` };
       }
       if (unit === 'g' || unit.startsWith('gram')) {
-        return { grams: num, desc: `${num}g` };
+        return { grams: qty, desc: `${qty}g` };
+      }
+      if (unit === 'kg' || unit.startsWith('kilo')) {
+        return { grams: qty * 1000, desc: `${qty} kg` };
       }
       if (unit.startsWith('cup')) {
-        const gPerCup = foodEntry.cupGrams || 200;
-        return { grams: num * gPerCup, desc: `${num} cup` };
+        const cupGrams = foodItem.unitName.includes('cup') ? foodItem.unitGrams : 180;
+        return { grams: qty * cupGrams, desc: `${qty} cup${qty > 1 ? 's' : ''}` };
       }
-      if (unit === 'tbsp') {
-        return { grams: num * 15, desc: `${num} tbsp` };
+      if (unit.startsWith('tbsp') || unit.includes('tablespoon')) {
+        return { grams: qty * 15, desc: `${qty} tbsp` };
       }
-      if (unit.startsWith('scoop') || unit.startsWith('egg') || unit.startsWith('slice') || unit.startsWith('piece')) {
-        const gPerUnit = foodEntry.unitGrams || foodEntry.defaultGrams;
-        return { grams: num * gPerUnit, desc: `${num} ${unit}` };
+      if (unit.startsWith('scoop') || unit.startsWith('slice') || unit.startsWith('egg') || unit.startsWith('piece') || unit.startsWith('breast') || unit.startsWith('patty') || unit.startsWith('can') || unit.startsWith('fillet')) {
+        return { grams: qty * foodItem.unitGrams, desc: `${qty} ${unit}` };
       }
-
-      // If user typed just a number: treat <= 24 as oz, > 24 as grams (unless unit-based like eggs/scoops <= 12)
-      if (foodEntry.unitGrams && num <= 12) {
-        return { grams: num * foodEntry.unitGrams, desc: `${num} serving(s)` };
+      if (!unit) {
+        if (qty <= 24) {
+          if (['egg', 'slice/oz', 'slice', 'scoop', 'banana', 'apple'].includes(foodItem.unitName)) {
+            return { grams: qty * foodItem.unitGrams, desc: `${qty} ${foodItem.unitName}${qty > 1 ? 's' : ''}` };
+          }
+          return { grams: qty * 28.35, desc: `${qty} oz (assumed)` };
+        }
+        return { grams: qty, desc: `${qty}g (assumed)` };
       }
-      if (num <= 24) {
-        return { grams: num * 28.3495, desc: `${num} oz` };
-      }
-      return { grams: num, desc: `${num}g` };
+      return { grams: qty * foodItem.unitGrams, desc: `${qty} ${unit}` };
     }
 
     function updateFoodEstimator() {
-      const nameRaw = (document.getElementById('calFoodName').value || '').trim().toLowerCase();
-      const weightRaw = (document.getElementById('calFoodWeight').value || '').trim();
+      const nameRaw = document.getElementById('calFoodName').value.trim().toLowerCase();
+      const weightRaw = document.getElementById('calFoodWeight').value.trim();
       const bar = document.getElementById('foodEstimateBar');
 
-      if (!nameRaw || nameRaw.length < 2) {
-        bar.style.display = 'none';
+      if (!nameRaw) {
         currentFoodEstimate = null;
+        bar.style.display = 'none';
         return;
       }
 
-      // Allow inline weight in name field too (e.g., "8 oz chicken")
-      let combinedWeight = weightRaw;
-      if (!combinedWeight) {
-        const inlineMatch = nameRaw.match(/(\d+(?:\.\d+)?\s*(?:oz|ounces|g|grams|lbs|lb|cups|cup|eggs|egg|scoops|scoop|slices|slice))/);
-        if (inlineMatch) combinedWeight = inlineMatch[1];
-      }
-
-      // Match longest keyword first so "chicken thigh" beats "chicken", "egg white" beats "egg"
       let matched = null;
-      let bestKeyLen = 0;
-      FOOD_MACRO_DB.forEach(item => {
-        item.keys.forEach(k => {
-          if (nameRaw.includes(k) && k.length > bestKeyLen) {
+      let bestLen = 0;
+      for (const item of FOOD_DB) {
+        for (const k of item.keys) {
+          if (nameRaw.includes(k) && k.length > bestLen) {
             matched = item;
-            bestKeyLen = k.length;
+            bestLen = k.length;
           }
-        });
-      });
+        }
+      }
 
       if (!matched) {
-        bar.style.display = 'none';
         currentFoodEstimate = null;
+        bar.style.display = 'none';
         return;
       }
 
-      const { grams, desc } = parseFoodWeightToGrams(combinedWeight, matched);
-      const factor = grams / 100;
-      const kcal = Math.round(matched.kcal * factor);
-      const protein = Math.round(matched.p * factor);
-      const carbs = Math.round(matched.c * factor);
-      const fat = Math.round(matched.f * factor);
+      const parsed = parseWeightToGrams(weightRaw, matched);
+      const factor = parsed.grams / 100;
+      const estKcal = Math.round(matched.kcal100 * factor);
+      const estP = Math.round(matched.p100 * factor);
+      const estC = Math.round(matched.c100 * factor);
+      const estF = Math.round(matched.f100 * factor);
 
       currentFoodEstimate = {
-        label: matched.label,
-        desc,
-        kcal,
-        protein,
-        carbs,
-        fat
+        displayName: `${matched.label} (${parsed.desc})`,
+        kcal: estKcal,
+        protein: estP,
+        carbs: estC,
+        fat: estF
       };
 
-      document.getElementById('foodEstTitle').textContent = `${matched.label} (${desc}): ~${kcal} kcal`;
-      document.getElementById('foodEstMacros').textContent = `${protein}g Protein • ${carbs}g Carbs • ${fat}g Fat`;
+      document.getElementById('foodEstTitle').textContent = `${matched.label} (${parsed.desc}) ≈ ${estKcal} kcal`;
+      document.getElementById('foodEstMacros').textContent = `${estP}g Protein • ${estC}g Carbs • ${estF}g Fat`;
       bar.style.display = 'flex';
     }
 
-    function applyFoodEstimate(logImmediately) {
+    function applyFoodEstimate(autoLog) {
       if (!currentFoodEstimate) return;
-      const nameEl = document.getElementById('calFoodName');
-      const weightEl = document.getElementById('calFoodWeight');
-      const displayName = nameEl.value.trim() || currentFoodEstimate.label;
-
       document.getElementById('calAmount').value = currentFoodEstimate.kcal;
       document.getElementById('calProtein').value = currentFoodEstimate.protein;
       document.getElementById('calCarbs').value = currentFoodEstimate.carbs;
       document.getElementById('calFat').value = currentFoodEstimate.fat;
 
-      if (logImmediately) {
+      if (autoLog) {
+        document.getElementById('calFoodName').value = currentFoodEstimate.displayName;
+        document.getElementById('calFoodWeight').value = '';
+        currentFoodEstimate = null;
+        document.getElementById('foodEstimateBar').style.display = 'none';
         addCalorieEntry();
       } else {
-        if (!weightEl.value.trim()) weightEl.value = currentFoodEstimate.desc;
-        showToast(`Filled ~${currentFoodEstimate.kcal} kcal & ${currentFoodEstimate.protein}g protein`);
+        showToast('Filled estimated macros — adjust if needed & tap Log');
       }
     }
 
-    function deleteCalEntry(idx) {
-      const today = todayStr();
-      state.calorieLogs[today].splice(idx, 1);
-      saveState();
-      renderBody();
-      renderDailyHistory();
+    /* ================= CALORIES & BODY METRICS ================= */
+    function renderBody() {
+      const t = activeBodyLogDate || todayStr();
+      const isBackfill = t !== todayStr();
+
+      const bBanner = document.getElementById('bodyDateBanner');
+      if (bBanner) bBanner.classList.toggle('backfill-active', isBackfill);
+      const bLabel = document.getElementById('bodyLogDateLabel');
+      if (bLabel) bLabel.textContent = formatHumanDate(t);
+      const bPicker = document.getElementById('bodyLogDatePicker');
+      if (bPicker) {
+        bPicker.value = t;
+        bPicker.max = todayStr();
+      }
+      const bResetBtn = document.getElementById('bodyTodayResetBtn');
+      if (bResetBtn) bResetBtn.style.display = isBackfill ? 'inline-block' : 'none';
+
+      const calTitleEl = document.getElementById('calCardTitle');
+      if (calTitleEl) calTitleEl.textContent = isBackfill ? `Calories & Protein (${formatShortDatePill(t)})` : 'Daily Calories & Protein';
+      const saveMetBtn = document.getElementById('saveMetricsBtn');
+      if (saveMetBtn) saveMetBtn.textContent = isBackfill ? `Save Metrics for ${formatShortDatePill(t)}` : 'Save Today\'s Metrics';
+
+      const entries = state.calorieLogs[t] || [];
+      const totalCal = entries.reduce((sum, item) => sum + item.kcal, 0);
+      const totalP = entries.reduce((sum, item) => sum + (item.protein || 0), 0);
+      const totalC = entries.reduce((sum, item) => sum + (item.carbs || 0), 0);
+      const totalF = entries.reduce((sum, item) => sum + (item.fat || 0), 0);
+
+      document.getElementById('calSummaryText').textContent = `${totalCal} / ${state.calTarget} kcal`;
+      const calPct = Math.min(100, Math.round((totalCal / state.calTarget) * 100));
+      const fill = document.getElementById('calProgressFill');
+      fill.style.width = calPct + '%';
+      fill.style.background = totalCal > state.calTarget ? 'var(--red)' : 'var(--green)';
+
+      const pTarget = state.proteinTarget || 165;
+      const pRem = Math.max(0, pTarget - totalP);
+      document.getElementById('proteinSummaryText').textContent = totalP >= pTarget
+        ? `${totalP} / ${pTarget}g (Goal Hit! ✓)`
+        : `${totalP} / ${pTarget}g (${pRem}g left)`;
+      const pPct = Math.min(100, Math.round((totalP / pTarget) * 100));
+      const pFill = document.getElementById('proteinProgressFill');
+      pFill.style.width = pPct + '%';
+      pFill.style.background = totalP >= pTarget ? 'var(--green)' : 'var(--accent)';
+
+      document.getElementById('macroProteinPill').textContent = `${totalP} / ${pTarget}g`;
+      document.getElementById('macroCarbsPill').textContent = `${totalC} / ${state.carbsTarget || 190}g`;
+      document.getElementById('macroFatPill').textContent = `${totalF} / ${state.fatTarget || 65}g`;
+
+      document.getElementById('bodyWeightGoalBadge').textContent = `Goal: ${state.targetWeight} lbs`;
+      const bodyGoalLbl = document.getElementById('bodyChartGoalLabel');
+      if (bodyGoalLbl) bodyGoalLbl.textContent = state.targetWeight;
+
+      const listEl = document.getElementById('calLogList');
+      listEl.innerHTML = entries.map((e, i) => `
+        <div class="list-row">
+          <div>
+            <div style="font-weight:600;">${e.name || 'Meal'}</div>
+            <div style="font-size:0.74rem; color:var(--muted);">
+              <span style="color:var(--accent); font-weight:600;">${e.protein || 0}g P</span> &bull; ${e.carbs || 0}g C &bull; ${e.fat || 0}g F
+            </div>
+          </div>
+          <div>
+            <strong>${e.kcal} kcal</strong>
+            <button class="danger" style="margin-left:8px; padding:2px 6px;" onclick="deleteCalEntry(${i})">✕</button>
+          </div>
+        </div>
+      `).join('');
+
+      const histEl = document.getElementById('metricsHistory');
+      const sortedMetrics = [...state.bodyMetrics].sort((a, b) => a.date.localeCompare(b.date));
+      const recent = [...sortedMetrics].reverse().slice(0, 5);
+      histEl.innerHTML = recent.map(m => `
+        <div class="list-row">
+          <span style="color:var(--muted);">${m.date}</span>
+          <span>
+            ${m.weight ? `<strong>${m.weight} lbs</strong> ` : ''}
+            ${m.waist ? `| W: ${m.waist}" ` : ''}
+            ${m.chest ? `| C: ${m.chest}" ` : ''}
+            ${m.arms ? `| A: ${m.arms}"` : ''}
+          </span>
+        </div>
+      `).join('');
+
+      renderBodyTabWeightChart();
     }
 
-    // --- DAILY HYDRATION TRACKER ---
+    let bodyWeightChartRange = 14;
+
+    function setBodyWeightRange(days, btnEl) {
+      bodyWeightChartRange = days;
+      const group = document.getElementById('bodyWeightRangeBtns');
+      if (group) {
+        group.querySelectorAll('button').forEach(b => {
+          b.style.borderColor = 'var(--border)';
+          b.style.color = 'var(--text)';
+        });
+      }
+      if (btnEl) {
+        btnEl.style.borderColor = 'var(--accent)';
+        btnEl.style.color = 'var(--accent)';
+      }
+      renderBodyTabWeightChart();
+    }
+
+    function renderBodyTabWeightChart() {
+      const container = document.getElementById('bodyTabWeightChart');
+      if (!container) return;
+      const weightEntries = [...(state.bodyMetrics || [])]
+        .filter(m => m.weight !== null && m.weight !== undefined)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const sliced = bodyWeightChartRange > 0 ? weightEntries.slice(-bodyWeightChartRange) : weightEntries;
+      container.innerHTML = renderWeightSvgChart(sliced, state.targetWeight);
+    }
+
+    /* ================= DAILY HYDRATION TRACKER ================= */
     function renderHydration() {
-      const today = todayStr();
-      const entries = (state.waterLogs && state.waterLogs[today]) || [];
-      const totalOz = entries.reduce((sum, val) => sum + (Number(val) || 0), 0);
+      const t = activeBodyLogDate || todayStr();
+      const isBackfill = t !== todayStr();
+      const wTitleEl = document.getElementById('waterCardTitle');
+      if (wTitleEl) wTitleEl.textContent = isBackfill ? `💧 Hydration (${formatShortDatePill(t)})` : '💧 Daily Hydration';
+
+      const entries = state.waterLogs[t] || [];
+      const totalOz = entries.reduce((sum, val) => sum + val, 0);
       const targetOz = state.waterTarget || 100;
-      const pct = Math.min(100, Math.round((totalOz / targetOz) * 100));
-      const hitGoal = totalOz >= targetOz;
+      const remOz = Math.max(0, targetOz - totalOz);
 
-      const summaryEl = document.getElementById('waterSummaryText');
-      const fillEl = document.getElementById('waterProgressFill');
-      if (!summaryEl || !fillEl) return;
-
-      summaryEl.textContent = hitGoal
+      document.getElementById('waterSummaryText').textContent = totalOz >= targetOz
         ? `${totalOz} / ${targetOz} oz (Goal Hit! ✓)`
-        : `${totalOz} / ${targetOz} oz (${targetOz - totalOz} oz left)`;
-      summaryEl.style.color = hitGoal ? 'var(--green)' : '#38bdf8';
+        : `${totalOz} / ${targetOz} oz (${remOz} oz left)`;
 
-      fillEl.style.width = `${pct}%`;
-      fillEl.style.background = hitGoal ? 'var(--green)' : '#38bdf8';
+      const pct = Math.min(100, Math.round((totalOz / targetOz) * 100));
+      const fill = document.getElementById('waterProgressFill');
+      fill.style.width = pct + '%';
+      fill.style.background = totalOz >= targetOz ? 'var(--green)' : '#38bdf8';
     }
 
     function addWater(oz) {
       const amount = parseInt(oz, 10);
       if (!amount || amount <= 0) return;
-      const today = todayStr();
-      if (!state.waterLogs) state.waterLogs = {};
-      if (!state.waterLogs[today]) state.waterLogs[today] = [];
-      state.waterLogs[today].push(amount);
+      const t = activeBodyLogDate || todayStr();
+      if (!state.waterLogs[t]) state.waterLogs[t] = [];
+      state.waterLogs[t].push(amount);
       saveState();
       renderHydration();
-      const total = state.waterLogs[today].reduce((a, b) => a + b, 0);
-      showToast(`💧 +${amount} oz logged (${total} / ${state.waterTarget || 100} oz)`);
       renderDailyHistory();
+      showToast(`💧 +${amount} oz logged (${formatShortDatePill(t)})!`);
     }
 
     function logCustomWater() {
-      const input = document.getElementById('waterCustomInput');
-      const val = parseInt(input.value, 10);
-      if (!val || val <= 0) return;
-      input.value = '';
-      addWater(val);
+      const inp = document.getElementById('waterCustomInput');
+      const amount = parseInt(inp.value, 10);
+      if (!amount || amount <= 0) return;
+      inp.value = '';
+      addWater(amount);
     }
 
     function undoLastWater() {
-      const today = todayStr();
-      if (state.waterLogs && state.waterLogs[today] && state.waterLogs[today].length > 0) {
-        const removed = state.waterLogs[today].pop();
+      const t = activeBodyLogDate || todayStr();
+      if (state.waterLogs[t] && state.waterLogs[t].length > 0) {
+        const removed = state.waterLogs[t].pop();
         saveState();
         renderHydration();
-        showToast(`Removed last ${removed} oz entry.`);
         renderDailyHistory();
+        showToast(`Removed ${removed} oz (${formatShortDatePill(t)})`);
       }
     }
 
-    // --- DAILY HISTORY / PAST DAYS VIEWER ---
+    /* ================= DAILY HISTORY / PAST DAYS VIEWER ================= */
+    function getAllLoggedDates() {
+      const set = new Set([todayStr()]);
+      Object.keys(state.calorieLogs || {}).forEach(d => { if ((state.calorieLogs[d] || []).length) set.add(d); });
+      Object.keys(state.waterLogs || {}).forEach(d => { if ((state.waterLogs[d] || []).length) set.add(d); });
+      Object.keys(state.pullUpLogs || {}).forEach(d => { if ((state.pullUpLogs[d] || []).length) set.add(d); });
+      Object.keys(state.routineLogs || {}).forEach(d => { if ((state.routineLogs[d] || []).length) set.add(d); });
+      (state.bodyMetrics || []).forEach(m => { if (m.date) set.add(m.date); });
+      return Array.from(set).sort();
+    }
+
     function selectHistoryDate(dateStr) {
       if (!dateStr) return;
       selectedHistoryDate = dateStr;
       renderDailyHistory();
     }
 
-    function shiftHistoryDate(deltaDays) {
-      const baseStr = selectedHistoryDate || todayStr();
-      const dt = new Date(baseStr + 'T00:00:00');
-      dt.setDate(dt.getDate() + deltaDays);
-      const nextStr = dt.toLocaleDateString('en-CA');
-      if (nextStr > todayStr()) {
-        showToast('Already on today.');
-        return;
-      }
-      selectedHistoryDate = nextStr;
+    function shiftHistoryDate(offsetDays) {
+      const base = selectedHistoryDate || todayStr();
+      const parts = base.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      d.setDate(d.getDate() + offsetDays);
+      selectedHistoryDate = d.toLocaleDateString('en-CA');
       renderDailyHistory();
     }
 
-    function getAllLoggedDates() {
-      const dateSet = new Set();
-      Object.keys(state.calorieLogs || {}).forEach(d => { if ((state.calorieLogs[d] || []).length) dateSet.add(d); });
-      Object.keys(state.waterLogs || {}).forEach(d => { if ((state.waterLogs[d] || []).length) dateSet.add(d); });
-      Object.keys(state.pullUpLogs || {}).forEach(d => { if ((state.pullUpLogs[d] || []).length) dateSet.add(d); });
-      Object.keys(state.routineLogs || {}).forEach(d => { if ((state.routineLogs[d] || []).length) dateSet.add(d); });
-      (state.bodyMetrics || []).forEach(m => { if (m.date) dateSet.add(m.date); });
-      return Array.from(dateSet).sort().reverse();
+    function formatShortDatePill(dateStr) {
+      if (dateStr === todayStr()) return 'Today';
+      if (dateStr === getYesterdayStr()) return 'Yesterday';
+      const parts = dateStr.split('-').map(Number);
+      const d = new Date(parts[0], parts[1] - 1, parts[2]);
+      return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     }
 
     function renderDailyHistory() {
       const picker = document.getElementById('historyDatePicker');
       if (!picker) return;
-
-      const today = todayStr();
-      if (!selectedHistoryDate) {
-        const logged = getAllLoggedDates();
-        const pastLogged = logged.find(d => d < today);
-        selectedHistoryDate = pastLogged || today;
-      }
-
-      picker.max = today;
+      if (!selectedHistoryDate) selectedHistoryDate = todayStr();
       picker.value = selectedHistoryDate;
 
-      const dt = new Date(selectedHistoryDate + 'T00:00:00');
-      const friendlyDate = dt.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
-      const tag = selectedHistoryDate === today ? ' (Today)' : selectedHistoryDate === getYesterdayStr() ? ' (Yesterday)' : '';
-      document.getElementById('historySelectedDateLabel').textContent = `${friendlyDate}${tag}`;
+      const parts = selectedHistoryDate.split('-').map(Number);
+      const dObj = new Date(parts[0], parts[1] - 1, parts[2]);
+      document.getElementById('historySelectedDateLabel').textContent =
+        dObj.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 
-      // Recent logged dates pills
-      const pillsContainer = document.getElementById('historyRecentPills');
-      const recentDates = getAllLoggedDates().slice(0, 10);
-      pillsContainer.innerHTML = recentDates.length
-        ? recentDates.map(d => {
-            const active = d === selectedHistoryDate;
-            const shortLabel = d === today ? 'Today' : d === getYesterdayStr() ? 'Yesterday' : d.slice(5);
-            return `<button class="secondary" style="padding:4px 9px; font-size:0.74rem; white-space:nowrap; ${active ? 'border-color:var(--accent); color:var(--accent); font-weight:700;' : ''}" onclick="selectHistoryDate('${d}')">${shortLabel}</button>`;
-          }).join('')
-        : '<span style="font-size:0.75rem; color:var(--muted);">No past dates logged yet — pick any date above.</span>';
+      const allDates = getAllLoggedDates().slice(-8).reverse();
+      document.getElementById('historyRecentPills').innerHTML = allDates.map(d => {
+        const active = d === selectedHistoryDate;
+        return `<button class="secondary" style="padding:5px 10px; font-size:0.74rem; white-space:nowrap; ${active ? 'border-color:var(--accent); background:rgba(255,255,255,0.1); font-weight:700;' : ''}" onclick="selectHistoryDate('${d}')">${formatShortDatePill(d)}</button>`;
+      }).join('');
 
-      // Aggregate metrics for selectedHistoryDate
       const meals = (state.calorieLogs && state.calorieLogs[selectedHistoryDate]) || [];
-      const totalCal = meals.reduce((s, e) => s + (Number(e.kcal) || 0), 0);
-      const totalProt = meals.reduce((s, e) => s + (Number(e.protein) || 0), 0);
-      const totalCarbs = meals.reduce((s, e) => s + (Number(e.carbs) || 0), 0);
-      const totalFat = meals.reduce((s, e) => s + (Number(e.fat) || 0), 0);
-
-      const waterEntries = (state.waterLogs && state.waterLogs[selectedHistoryDate]) || [];
-      const totalWater = waterEntries.reduce((s, v) => s + (Number(v) || 0), 0);
-
+      const waterArr = (state.waterLogs && state.waterLogs[selectedHistoryDate]) || [];
+      const puArr = (state.pullUpLogs && state.pullUpLogs[selectedHistoryDate]) || [];
+      const routineArr = (state.routineLogs && state.routineLogs[selectedHistoryDate]) || [];
       const metric = (state.bodyMetrics || []).find(m => m.date === selectedHistoryDate);
-      const puSets = (state.pullUpLogs && state.pullUpLogs[selectedHistoryDate]) || [];
-      const puTotal = puSets.reduce((s, v) => s + (Number(v) || 0), 0);
-      const routineDone = (state.routineLogs && state.routineLogs[selectedHistoryDate]) || [];
 
-      document.getElementById('histCalVal').textContent = `${totalCal}`;
-      document.getElementById('histProtVal').textContent = `${totalProt}g`;
-      document.getElementById('histWaterVal').textContent = `${totalWater} oz`;
-      document.getElementById('histWeightVal').textContent = metric && metric.weight ? `${metric.weight}` : '--';
+      const totCal = meals.reduce((s, e) => s + (e.kcal || 0), 0);
+      const totP = meals.reduce((s, e) => s + (e.protein || 0), 0);
+      const totC = meals.reduce((s, e) => s + (e.carbs || 0), 0);
+      const totF = meals.reduce((s, e) => s + (e.fat || 0), 0);
+      const totWater = waterArr.reduce((s, v) => s + v, 0);
+      const totPu = puArr.reduce((s, v) => s + v, 0);
 
-      // Build breakdown HTML
-      const detailsEl = document.getElementById('historyDayDetails');
-      const sections = [];
+      document.getElementById('histCalVal').textContent = `${totCal}`;
+      document.getElementById('histProtVal').textContent = `${totP}g`;
+      document.getElementById('histWaterVal').textContent = `${totWater} oz`;
+      document.getElementById('histWeightVal').textContent = (metric && metric.weight) ? `${metric.weight}` : '--';
 
-      // Macros & Meals section
-      if (meals.length) {
-        const mealRows = meals.map(m => `
-          <div class="list-row" style="padding:6px 0; font-size:0.82rem;">
+      let html = `
+        <div style="font-size:0.76rem; color:var(--muted); margin-bottom:8px; padding:6px 8px; background:var(--surface-alt); border-radius:8px;">
+          Macros: <strong style="color:var(--accent);">${totP}g P</strong> &bull; ${totC}g C &bull; ${totF}g F
+          ${totPu > 0 ? ` &nbsp;|&nbsp; Pull-Ups: <strong style="color:var(--green);">${totPu} reps</strong> (${puArr.join(', ')})` : ''}
+          ${routineArr.length > 0 ? ` &nbsp;|&nbsp; Exercises: <strong>${routineArr.length} done</strong>` : ''}
+          ${metric && (metric.waist || metric.chest || metric.arms) ? ` &nbsp;|&nbsp; ${metric.waist ? 'W:' + metric.waist + '" ' : ''}${metric.chest ? 'C:' + metric.chest + '" ' : ''}${metric.arms ? 'A:' + metric.arms + '"' : ''}` : ''}
+        </div>
+      `;
+
+      if (meals.length === 0 && waterArr.length === 0 && puArr.length === 0 && routineArr.length === 0 && !metric) {
+        html += `<div style="font-size:0.8rem; color:var(--muted); text-align:center; padding:8px 0;">No entries logged on ${formatShortDatePill(selectedHistoryDate)}. Tap below to backfill!</div>`;
+      } else if (meals.length > 0) {
+        html += meals.map(m => `
+          <div class="list-row" style="font-size:0.82rem; padding:6px 0;">
             <div>
-              <span>${escapeHtml(m.name)}</span>
-              <span style="color:var(--muted); font-size:0.74rem; margin-left:6px;">(${Number(m.protein) || 0}g P / ${Number(m.carbs) || 0}g C / ${Number(m.fat) || 0}g F)</span>
+              <div style="font-weight:600;">${m.name || 'Meal'}</div>
+              <div style="font-size:0.72rem; color:var(--muted);">${m.protein || 0}g P &bull; ${m.carbs || 0}g C &bull; ${m.fat || 0}g F</div>
             </div>
             <strong>${m.kcal} kcal</strong>
           </div>
         `).join('');
-        sections.push(`
-          <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px;">
-            <div style="display:flex; justify-content:space-between; font-size:0.76rem; font-weight:700; color:var(--accent); margin-bottom:6px;">
-              <span>🍽️ LOGGED MEALS (${meals.length})</span>
-              <span>${totalProt}g P • ${totalCarbs}g C • ${totalFat}g F</span>
-            </div>
-            ${mealRows}
-          </div>
-        `);
       }
 
-      // Hydration & Body Metrics section
-      if (waterEntries.length || metric) {
-        const measParts = [];
-        if (metric) {
-          if (metric.weight) measParts.push(`Weight: <strong>${metric.weight} lbs</strong>`);
-          if (metric.waist) measParts.push(`Waist: <strong>${metric.waist}"</strong>`);
-          if (metric.chest) measParts.push(`Chest: <strong>${metric.chest}"</strong>`);
-          if (metric.arms) measParts.push(`Arms: <strong>${metric.arms}"</strong>`);
-        }
-        sections.push(`
-          <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:10px; margin-bottom:8px; font-size:0.82rem;">
-            <div style="font-size:0.76rem; font-weight:700; color:#38bdf8; margin-bottom:4px;">💧 HYDRATION & BODY METRICS</div>
-            <div>Water Intake: <strong>${totalWater} / ${state.waterTarget || 100} oz</strong> ${waterEntries.length ? `(${waterEntries.map(w => w + 'oz').join(', ')})` : ''}</div>
-            ${measParts.length ? `<div style="margin-top:4px;">${measParts.join(' &bull; ')}</div>` : ''}
-          </div>
-        `);
-      }
+      document.getElementById('historyDayDetails').innerHTML = html;
+    }
 
-      // Fitness & Pull-Ups section
-      if (puSets.length || routineDone.length) {
-        sections.push(`
-          <div style="background:var(--surface-alt); border:1px solid var(--border); border-radius:10px; padding:10px; font-size:0.82rem;">
-            <div style="font-size:0.76rem; font-weight:700; color:var(--green); margin-bottom:4px;">💪 FITNESS ACTIVITY</div>
-            ${puSets.length ? `<div>Pull-Ups: <strong>${puTotal} total reps</strong> (Sets: ${puSets.join(', ')})</div>` : ''}
-            ${routineDone.length ? `<div style="margin-top:3px;">Completed Exercises: <strong>${routineDone.length} tasks checked off</strong></div>` : ''}
-          </div>
-        `);
-      }
+    function quickAddCal(kcal, name, protein = 0, carbs = 0, fat = 0) {
+      const t = activeBodyLogDate || todayStr();
+      if (!state.calorieLogs[t]) state.calorieLogs[t] = [];
+      state.calorieLogs[t].push({ name, kcal, protein, carbs, fat });
+      saveState();
+      renderBody();
+      renderDailyHistory();
+      showToast(`+${kcal} kcal & +${protein}g protein logged (${formatShortDatePill(t)})`);
+    }
 
-      detailsEl.innerHTML = sections.length
-        ? sections.join('')
-        : `<div style="text-align:center; padding:16px 8px; font-size:0.82rem; color:var(--muted); background:var(--surface-alt); border:1px dashed var(--border); border-radius:10px;">
-             No meals, water, weight, or workouts logged on ${friendlyDate}.
-           </div>`;
+    function addCalorieEntry() {
+      const name = document.getElementById('calFoodName').value.trim() || 'Meal';
+      const kcal = parseInt(document.getElementById('calAmount').value, 10) || 0;
+      const protein = parseInt(document.getElementById('calProtein').value, 10) || 0;
+      const carbs = parseInt(document.getElementById('calCarbs').value, 10) || 0;
+      const fat = parseInt(document.getElementById('calFat').value, 10) || 0;
+      if (kcal <= 0 && protein <= 0 && carbs <= 0 && fat <= 0) return;
+
+      const t = activeBodyLogDate || todayStr();
+      if (!state.calorieLogs[t]) state.calorieLogs[t] = [];
+      state.calorieLogs[t].push({ name, kcal, protein, carbs, fat });
+
+      document.getElementById('calFoodName').value = '';
+      document.getElementById('calFoodWeight').value = '';
+      document.getElementById('calAmount').value = '';
+      document.getElementById('calProtein').value = '';
+      document.getElementById('calCarbs').value = '';
+      document.getElementById('calFat').value = '';
+      currentFoodEstimate = null;
+      document.getElementById('foodEstimateBar').style.display = 'none';
+      saveState();
+      renderBody();
+      renderDailyHistory();
+      showToast(`Logged ${name} (${formatShortDatePill(t)})!`);
+    }
+
+    function deleteCalEntry(idx) {
+      const t = activeBodyLogDate || todayStr();
+      if (state.calorieLogs[t]) state.calorieLogs[t].splice(idx, 1);
+      saveState();
+      renderBody();
+      renderDailyHistory();
     }
 
     function logBodyMetrics() {
@@ -3007,9 +3101,20 @@
       const arms = parseFloat(document.getElementById('armsInput').value) || null;
       if (!weight && !waist && !chest && !arms) return;
 
-      const today = todayStr();
-      state.bodyMetrics = state.bodyMetrics.filter(m => m.date !== today);
-      state.bodyMetrics.push({ date: today, weight, waist, chest, arms });
+      const t = activeBodyLogDate || todayStr();
+      const existingIdx = state.bodyMetrics.findIndex(m => m.date === t);
+      const prev = existingIdx > -1 ? state.bodyMetrics[existingIdx] : {};
+      const entry = {
+        date: t,
+        weight: weight !== null ? weight : (prev.weight || null),
+        waist: waist !== null ? waist : (prev.waist || null),
+        chest: chest !== null ? chest : (prev.chest || null),
+        arms: arms !== null ? arms : (prev.arms || null)
+      };
+
+      if (existingIdx > -1) state.bodyMetrics[existingIdx] = entry;
+      else state.bodyMetrics.push(entry);
+
       state.bodyMetrics.sort((a, b) => a.date.localeCompare(b.date));
 
       if (weight && !state.startWeight) {
@@ -3019,897 +3124,835 @@
       ['weightInput', 'waistInput', 'chestInput', 'armsInput'].forEach(id => document.getElementById(id).value = '');
       saveState();
       renderBody();
-      renderProgress();
       renderDailyHistory();
-      showToast("Saved today's body metrics!");
+      showToast(`Body metrics saved for ${formatShortDatePill(t)}!`);
     }
 
-    // --- PROGRESS & CHARTS ---
-    function formatLocalYMD(dateObj) {
-      return dateObj.toLocaleDateString('en-CA');
+    /* ================= PROGRESS & GOALS + WEEKLY AAR ================= */
+    let currentPendingAdjustments = null;
+
+    function getWeekStartSunday(dateObj) {
+      const d = new Date(dateObj.getFullYear(), dateObj.getMonth(), dateObj.getDate());
+      d.setDate(d.getDate() - d.getDay());
+      return d;
     }
 
     function getAarDateWindow(mode) {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let start = new Date(today);
-      let end = new Date(today);
-
-      if (mode === 'thisWeek') {
-        start.setDate(today.getDate() - today.getDay()); // Sunday
-        end = new Date(start);
-        end.setDate(start.getDate() + 6); // Saturday
-      } else if (mode === 'prevWeek') {
-        start.setDate(today.getDate() - today.getDay() - 7);
-        end = new Date(start);
-        end.setDate(start.getDate() + 6);
-      } else {
-        start.setDate(today.getDate() - 6); // Rolling Last 7 Days
+      let start, end;
+      if (mode === 'last7') {
         end = new Date(today);
+        start = new Date(today);
+        start.setDate(start.getDate() - 6);
+      } else if (mode === 'prevWeek') {
+        const thisSun = getWeekStartSunday(today);
+        start = new Date(thisSun);
+        start.setDate(start.getDate() - 7);
+        end = new Date(thisSun);
+        end.setDate(end.getDate() - 1);
+      } else {
+        start = getWeekStartSunday(today);
+        end = new Date(start);
+        end.setDate(end.getDate() + 6);
       }
 
-      const dates = [];
-      const cursor = new Date(start);
-      while (cursor <= end) {
-        dates.push(formatLocalYMD(cursor));
-        cursor.setDate(cursor.getDate() + 1);
+      const dateStrings = [];
+      const cur = new Date(start);
+      while (cur <= end) {
+        dateStrings.push(cur.toLocaleDateString('en-CA'));
+        cur.setDate(cur.getDate() + 1);
       }
-
-      const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      return {
-        startStr: formatLocalYMD(start),
-        endStr: formatLocalYMD(end),
-        dates,
-        rangeLabel: `${fmt(start)} – ${fmt(end)}`
-      };
+      const fmt = { month: 'short', day: 'numeric' };
+      const rangeLabel = `${start.toLocaleDateString('en-US', fmt)} – ${end.toLocaleDateString('en-US', fmt)}`;
+      return { start, end, dateStrings, rangeLabel };
     }
 
-    function setAarMode(mode, btn) {
+    function setAarMode(mode, btnEl) {
       aarMode = mode;
       document.querySelectorAll('#aarRangeButtons .aar-toggle-btn').forEach(b => b.classList.remove('active'));
-      if (btn) btn.classList.add('active');
-      renderWeeklySummary();
+      if (btnEl) btnEl.classList.add('active');
+      renderProgress();
     }
 
     function computeWeeklyReport(mode) {
       const win = getAarDateWindow(mode);
-      const today = todayStr();
+      const todayIso = todayStr();
 
-      // 1. Pull-Up Volume, Top Set, and Session Count
-      let puTotalReps = 0;
-      let puTopSet = 0;
-      let puSessionsLogged = 0;
-
-      win.dates.forEach(dStr => {
-        const sets = state.pullUpLogs[dStr] || [];
+      let puReps = 0;
+      let puTop = 0;
+      let puDays = 0;
+      win.dateStrings.forEach(d => {
+        const sets = state.pullUpLogs[d] || [];
         if (sets.length > 0) {
-          puSessionsLogged++;
-          puTotalReps += sets.reduce((a, b) => a + b, 0);
-          puTopSet = Math.max(puTopSet, ...sets);
+          puDays++;
+          puReps += sets.reduce((a, b) => a + b, 0);
+          puTop = Math.max(puTop, ...sets);
         }
       });
 
-      const prevWin = getAarDateWindow('prevWeek');
-      let prevPuTop = 0;
-      prevWin.dates.forEach(dStr => {
-        const sets = state.pullUpLogs[dStr] || [];
-        if (sets.length > 0) prevPuTop = Math.max(prevPuTop, ...sets);
-      });
-
-      // 2. Routine & Mobility Adherence (up through today for active week)
-      let totalTasks = 0;
-      let completedTasks = 0;
-      let strengthTotal = 0;
-      let strengthDone = 0;
-      let mobilityTotal = 0;
+      let totalExercises = 0;
+      let completedExercises = 0;
       let mobilityDone = 0;
+      let mobilityTotal = 0;
 
-      win.dates.forEach(dStr => {
-        if (dStr > today) return;
-        const dt = new Date(dStr + 'T00:00:00');
+      win.dateStrings.forEach(d => {
+        if (mode === 'thisWeek' && d > todayIso) return;
+        const parts = d.split('-').map(Number);
+        const dt = new Date(parts[0], parts[1] - 1, parts[2]);
         const dayKey = DAY_KEYS[dt.getDay()];
         const plan = WEEKLY_SPLIT[dayKey];
-        const customList = state.customExercises[dayKey] || [];
-        const allEx = [...plan.exercises, ...customList];
-        const doneIds = state.routineLogs[dStr] || [];
+        const allEx = [...plan.exercises, ...(state.customExercises[dayKey] || [])];
+        const doneIds = state.routineLogs[d] || [];
 
-        allEx.forEach(ex => {
-          const isDone = doneIds.includes(ex.id);
-          const text = `${ex.name} ${ex.cue || ''}`.toLowerCase();
-          const isMobility = /mobility|stretch|hang|pigeon|couch|wall slide|cooldown|foam/.test(text);
+        totalExercises += allEx.length;
+        completedExercises += allEx.filter(e => doneIds.includes(e.id)).length;
 
-          totalTasks++;
-          if (isDone) completedTasks++;
-
-          if (isMobility) {
+        allEx.forEach(e => {
+          const isMob = /mobility|stretch|hang|pigeon|dislocate|recovery/i.test(e.name);
+          if (isMob) {
             mobilityTotal++;
-            if (isDone) mobilityDone++;
-          } else {
-            strengthTotal++;
-            if (isDone) strengthDone++;
+            if (doneIds.includes(e.id)) mobilityDone++;
           }
         });
       });
 
-      const adherencePct = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-      const strengthPct = strengthTotal > 0 ? Math.round((strengthDone / strengthTotal) * 100) : 0;
+      const adherencePct = totalExercises > 0 ? Math.round((completedExercises / totalExercises) * 100) : 0;
       const mobilityPct = mobilityTotal > 0 ? Math.round((mobilityDone / mobilityTotal) * 100) : 0;
 
-      // 3. Calories & Protein Averages (logged days only)
+      let calDays = 0;
       let calSum = 0;
       let proteinSum = 0;
-      let calDays = 0;
+      let proteinHitDays = 0;
+      const pGoal = state.proteinTarget || 165;
 
-      win.dates.forEach(dStr => {
-        const entries = state.calorieLogs[dStr] || [];
+      win.dateStrings.forEach(d => {
+        const entries = state.calorieLogs[d] || [];
         if (entries.length > 0) {
           calDays++;
-          calSum += entries.reduce((sum, e) => sum + (Number(e.kcal) || 0), 0);
-          proteinSum += entries.reduce((sum, e) => sum + (Number(e.protein) || 0), 0);
+          const dayCal = entries.reduce((s, e) => s + e.kcal, 0);
+          const dayP = entries.reduce((s, e) => s + (e.protein || 0), 0);
+          calSum += dayCal;
+          proteinSum += dayP;
+          if (dayP >= pGoal * 0.9) proteinHitDays++;
         }
       });
-
       const avgCal = calDays > 0 ? Math.round(calSum / calDays) : null;
       const avgProtein = calDays > 0 ? Math.round(proteinSum / calDays) : null;
 
-      // 4. Weight Change over Window
-      const validWeights = (state.bodyMetrics || [])
-        .filter(m => typeof m.weight === 'number' && !isNaN(m.weight))
+      const weightsInWin = (state.bodyMetrics || [])
+        .filter(m => m.weight && win.dateStrings.includes(m.date))
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const allWeightsSorted = (state.bodyMetrics || [])
+        .filter(m => m.weight)
         .sort((a, b) => a.date.localeCompare(b.date));
 
-      const windowWeights = validWeights.filter(m => m.date >= win.startStr && m.date <= win.endStr);
       let weightDelta = null;
-      let latestWindowWeight = null;
-
-      if (windowWeights.length >= 2) {
-        latestWindowWeight = windowWeights[windowWeights.length - 1].weight;
-        weightDelta = latestWindowWeight - windowWeights[0].weight;
-      } else if (windowWeights.length === 1) {
-        latestWindowWeight = windowWeights[0].weight;
-        const priorWeights = validWeights.filter(m => m.date < win.startStr);
-        if (priorWeights.length > 0) {
-          weightDelta = latestWindowWeight - priorWeights[priorWeights.length - 1].weight;
+      if (weightsInWin.length >= 2) {
+        weightDelta = Number((weightsInWin[weightsInWin.length - 1].weight - weightsInWin[0].weight).toFixed(1));
+      } else if (weightsInWin.length === 1 && allWeightsSorted.length >= 2) {
+        const firstIdx = allWeightsSorted.findIndex(w => w.date === weightsInWin[0].date);
+        if (firstIdx > 0) {
+          weightDelta = Number((weightsInWin[0].weight - allWeightsSorted[firstIdx - 1].weight).toFixed(1));
         }
       }
 
-      // 5. Rules-based Coaching Suggestions & Concrete Weekly Adjustments
       const suggestions = [];
-      const adjustments = {
-        calDelta: 0,
-        proteinDelta: 0,
-        puMode: 'standard',
-        summaryNotes: []
-      };
-      const goalPu = state.pullUpGoal || 20;
-      const targetW = parseFloat(state.targetWeight) || 155;
-      const protGoal = state.proteinTarget || 165;
+      let newCalTarget = state.calTarget;
+      let newPuMode = 'standard';
+      let adjustmentReasons = [];
 
-      // Protein & Muscle-Sparing Coaching Rule
-      if (avgProtein !== null) {
-        const protRatio = avgProtein / protGoal;
-        if (protRatio < 0.85) {
-          const gap = Math.max(10, protGoal - avgProtein);
-          suggestions.push({
-            type: 'warn',
-            tag: 'Protein & Muscle Retention',
-            text: `Avg protein was ${avgProtein}g/day (${Math.round(protRatio * 100)}% of your ${protGoal}g target). Add ~${gap}g/day (1 whey shake or 5 oz chicken) next week to preserve lean muscle and strict pull-up strength while cutting toward ${targetW} lbs.`
-          });
-        } else if (protRatio >= 0.95) {
-          suggestions.push({
-            type: 'good',
-            tag: 'Protein Target Locked In',
-            text: `Averaging ${avgProtein}g/day against your ${protGoal}g target (${Math.round(protRatio * 100)}%). High protein adherence is protecting muscle recovery and relative strength as body weight drops.`
-          });
-        }
-      }
-
-      if (puSessionsLogged === 0) {
+      if (puDays >= 3) {
+        newPuMode = 'testMax';
         suggestions.push({
-          type: 'warn',
+          tone: 'good',
           tag: 'Pull-Up Progression',
-          text: 'No pull-up sessions logged in this window. Aim for 3 non-consecutive sessions (Mon/Thu/Fri) next week to build strict volume toward ' + goalPu + ' reps.'
+          text: `All 3 pull-up sessions hit (${puReps} total reps, top set ${puTop}). Next Monday: test ${state.maxPullUpSet + 1} strict unbroken reps on Set 1 while fresh.`
         });
-      } else if (puSessionsLogged >= 3 && prevPuTop > 0 && puTopSet <= prevPuTop && state.maxPullUpSet < goalPu) {
-        adjustments.puMode = 'testMax';
-        adjustments.summaryNotes.push('Set Monday Pull-Up Engine to Max-Rep Test');
+      } else if (puDays > 0) {
+        newPuMode = 'extraEccentrics';
         suggestions.push({
-          type: 'good',
-          tag: 'Max-Rep Test Ready',
-          text: `You completed all ${puSessionsLogged} pull-up sessions (${puTotalReps} total reps). Test a fresh max unbroken set on Monday Set 1 to unlock the next progression tier.`
-        });
-      } else if (puSessionsLogged < 3) {
-        adjustments.puMode = 'extraEccentrics';
-        adjustments.summaryNotes.push('Added 3 slow 5-sec eccentric negatives to pull-up finisher');
-        suggestions.push({
-          type: 'warn',
+          tone: 'warn',
           tag: 'Pull-Up Volume',
-          text: `Logged ${puSessionsLogged}/3 target pull-up days (${puTotalReps} reps). Hold your current phase next week and add 2–3 slow 5-sec eccentric negatives after Friday’s last set.`
+          text: `Completed ${puDays}/3 pull-up days (${puReps} reps). Add 2 × 4 slow 5-sec eccentric negatives after Friday's session next week.`
         });
       } else {
-        adjustments.puMode = 'standard';
         suggestions.push({
-          type: 'good',
-          tag: 'Pull-Up Momentum',
-          text: `Strong consistency: ${puTotalReps} total reps across ${puSessionsLogged} sessions (top set: ${puTopSet}). Keep 90–120s rest between sets and stop 1 rep before form breakdown.`
+          tone: 'alert',
+          tag: 'Pull-Up Consistency',
+          text: `No pull-up sets logged yet this window. Anchor Mon / Thu / Fri pull-up sets before accessory lifts to stay on track for ${state.pullUpGoal || 20}.`
         });
       }
 
-      // Weight & Calorie Coaching
-      if (weightDelta !== null) {
-        if (latestWindowWeight <= targetW) {
-          adjustments.calDelta = 250;
-          adjustments.summaryNotes.push('Bumped daily calories +250 kcal toward maintenance');
+      const latestW = allWeightsSorted.length ? allWeightsSorted[allWeightsSorted.length - 1].weight : null;
+      if (latestW !== null && latestW <= state.targetWeight) {
+        newCalTarget = state.calTarget + 250;
+        adjustmentReasons.push(`Calories +250 kcal (${newCalTarget}) for maintenance`);
+        suggestions.push({
+          tone: 'good',
+          tag: 'Goal Weight Reached',
+          text: `You reached ${latestW} lbs (target ${state.targetWeight} lbs)! Increase daily calories by +250 kcal to ${newCalTarget} kcal for lean maintenance & peak pull-up strength.`
+        });
+      } else if (weightDelta !== null) {
+        if (weightDelta < -2.0) {
+          newCalTarget = state.calTarget + 150;
+          adjustmentReasons.push(`Calories +150 kcal (${newCalTarget}) to protect muscle`);
           suggestions.push({
-            type: 'good',
-            tag: 'Weight Target Reached',
-            text: `At ${latestWindowWeight.toFixed(1)} lbs, you hit your ${targetW} lbs goal! Shift calories to maintenance (+250 kcal/day) to fuel pull-up endurance.`
+            tone: 'warn',
+            tag: 'Pace & Strength Protection',
+            text: `Weight dropped ${Math.abs(weightDelta).toFixed(1)} lbs this week (faster than 2 lbs/wk). Add +150 kcal/day (${newCalTarget} kcal) so rapid loss doesn't sap pull-up power.`
           });
-        } else if (weightDelta < -2.0) {
-          adjustments.calDelta = 150;
-          adjustments.summaryNotes.push('Bumped daily calories +150 kcal to protect pull-up strength');
+        } else if (weightDelta >= -2.0 && weightDelta <= -0.5) {
           suggestions.push({
-            type: 'alert',
-            tag: 'Recovery & Muscle Protection',
-            text: `Weight dropped ${Math.abs(weightDelta).toFixed(1)} lbs this period (>2 lbs/wk). Bump daily target by +150 kcal of protein/carbs next week so rapid loss doesn’t stall pull-up strength.`
+            tone: 'good',
+            tag: 'Optimal Fat-Loss Pace',
+            text: `Down ${Math.abs(weightDelta).toFixed(1)} lbs this week — right in the ideal 0.5–2.0 lb/wk fat-loss zone. Keep calories steady at ${state.calTarget} kcal.`
           });
-        } else if (weightDelta > -0.2 && avgCal !== null && avgCal >= state.calTarget - 50) {
-          adjustments.calDelta = -150;
-          adjustments.summaryNotes.push('Trimmed daily calorie target by -150 kcal');
+        } else if (weightDelta > -0.5 && calDays >= 4 && avgCal !== null && avgCal <= state.calTarget + 50) {
+          newCalTarget = Math.max(1500, state.calTarget - 150);
+          adjustmentReasons.push(`Calories -150 kcal (${newCalTarget}) to break stall`);
           suggestions.push({
-            type: 'warn',
-            tag: 'Calorie / Cardio Adjustment',
-            text: `Weight held steady (${weightDelta >= 0 ? '+' : ''}${weightDelta.toFixed(1)} lbs) while averaging ${avgCal} kcal/day. Trim 150 kcal/day or add 10 min to Zone 2 cardio sessions next week.`
+            tone: 'warn',
+            tag: 'Calorie Calibration',
+            text: `Weight changed ${weightDelta > 0 ? '+' + weightDelta.toFixed(1) : weightDelta.toFixed(1)} lbs despite hitting calorie logs. Trim -150 kcal/day (to ${newCalTarget} kcal) or add 15 min Zone 2 walking.`
           });
         } else {
           suggestions.push({
-            type: 'good',
-            tag: 'Optimal Fat-Loss Pace',
-            text: `Down ${Math.abs(weightDelta).toFixed(1)} lbs toward ${targetW} lbs${avgCal ? ` at ${avgCal} kcal/day avg` : ''}. Maintain current calorie target (${state.calTarget} kcal) next week.`
+            tone: 'warn',
+            tag: 'Weight Trend',
+            text: `Weight shifted ${weightDelta > 0 ? '+' + weightDelta.toFixed(1) : weightDelta.toFixed(1)} lbs. Tighten evening calorie tracking for 5+ days next week to confirm deficit.`
           });
         }
-      } else if (avgCal !== null && avgCal > state.calTarget + 100) {
-        suggestions.push({
-          type: 'warn',
-          tag: 'Calorie Intake',
-          text: `Logged intake averaged ${avgCal} kcal/day (+${avgCal - state.calTarget} over your ${state.calTarget} kcal goal). Pre-log dinner or swap one snack next week.`
-        });
       } else {
         suggestions.push({
-          type: 'info',
-          tag: 'Body Metrics Tracking',
-          text: `Log at least 2 morning weigh-ins per week on the Body/Cal tab so the engine can fine-tune your ${state.calTarget} kcal target toward ${targetW} lbs.`
+          tone: 'warn',
+          tag: 'Weigh-In Habit',
+          text: `Log morning weight at least 2–3 times per week on the Body/Cal tab so the app can auto-calibrate your calorie target.`
         });
       }
 
-      // Mobility vs Strength Check
-      if (strengthPct >= 75 && mobilityPct < 50 && mobilityTotal > 0) {
+      if (avgProtein !== null) {
+        if (avgProtein < pGoal * 0.85) {
+          suggestions.push({
+            tone: 'warn',
+            tag: 'Protein Priority',
+            text: `Protein averaged ${avgProtein}g/day vs ${pGoal}g target (${proteinHitDays}/${calDays} days hit). Add one extra +25g Whey Scoop daily to preserve muscle while cutting.`
+          });
+        } else {
+          suggestions.push({
+            tone: 'good',
+            tag: 'Protein On Target',
+            text: `Strong protein intake (${avgProtein}g/day avg, ${proteinHitDays}/${calDays} days hit) — protecting lean mass as bodyweight drops toward ${state.targetWeight} lbs.`
+          });
+        }
+      } else if (calDays < 4) {
         suggestions.push({
-          type: 'warn',
-          tag: 'Shoulder & Lat Mobility',
-          text: `Strength adherence is high (${strengthPct}%), but mobility/stretching is at ${mobilityPct}%. Tight lats limit overhead lockout—prioritize dead hangs and thoracic stretches next week.`
-        });
-      } else if (adherencePct >= 80) {
-        suggestions.push({
-          type: 'good',
-          tag: 'Routine Consistency',
-          text: `${adherencePct}% overall routine completion (${mobilityPct}% mobility). Recovery habits are locked in—carry this exact cadence into next week.`
+          tone: 'warn',
+          tag: 'Nutrition & Protein Logging',
+          text: `Only ${calDays} day(s) of meals logged. Hit ${pGoal}g protein and log at least 5 days/week for reliable progress toward ${state.targetWeight} lbs.`
         });
       }
+
+      if (mobilityTotal > 0 && mobilityPct < 70) {
+        suggestions.push({
+          tone: 'warn',
+          tag: 'Mobility & Joint Recovery',
+          text: `Mobility completion is ${mobilityPct}%. Prioritize dead hangs and thoracic stretches to keep shoulders & elbows healthy for high-rep pull-ups.`
+        });
+      }
+
+      if (puDays > 0 && newPuMode !== state.pullUpAdjustmentMode) {
+        adjustmentReasons.push(
+          newPuMode === 'testMax'
+            ? `Pull-up focus: Max-Rep Test (${state.maxPullUpSet + 1} reps)`
+            : 'Pull-up focus: +2×4 eccentric negatives'
+        );
+      }
+
+      const hasActionableChanges = (newCalTarget !== state.calTarget) || (puDays > 0 && newPuMode !== state.pullUpAdjustmentMode);
 
       return {
         rangeLabel: win.rangeLabel,
-        puTotalReps,
-        puTopSet,
-        puSessionsLogged,
+        puReps,
+        puTop,
+        puDays,
         adherencePct,
         mobilityPct,
+        calDays,
         avgCal,
         avgProtein,
-        calDays,
         weightDelta,
         suggestions,
-        adjustments
+        recommendedCalTarget: newCalTarget,
+        recommendedPuMode: puDays > 0 ? newPuMode : state.pullUpAdjustmentMode,
+        adjustmentReasons,
+        hasActionableChanges
       };
+    }
+
+    function runWeeklyAutoRollover() {
+      const thisSunStr = getWeekStartSunday(new Date()).toLocaleDateString('en-CA');
+      if (!state.lastAutoCalibratedWeekStart) {
+        state.lastAutoCalibratedWeekStart = thisSunStr;
+        saveState();
+        return;
+      }
+      if (state.lastAutoCalibratedWeekStart === thisSunStr) {
+        return;
+      }
+
+      const prevReport = computeWeeklyReport('prevWeek');
+      const hasPrevActivity = prevReport.puDays > 0 || prevReport.calDays > 0 || prevReport.adherencePct > 0 || prevReport.weightDelta !== null;
+
+      let appliedSummary = '';
+      if (state.autoCalibrateWeekly && hasPrevActivity) {
+        if (prevReport.recommendedCalTarget !== state.calTarget) {
+          state.calTarget = prevReport.recommendedCalTarget;
+        }
+        state.pullUpAdjustmentMode = prevReport.recommendedPuMode;
+        if (prevReport.adjustmentReasons.length > 0) {
+          appliedSummary = 'Auto-adjusted: ' + prevReport.adjustmentReasons.join(' • ');
+        }
+      }
+
+      if (hasPrevActivity) {
+        const exists = (state.weeklySnapshots || []).some(s => s.rangeLabel === prevReport.rangeLabel);
+        if (!exists) {
+          state.weeklySnapshots.unshift({
+            id: Date.now(),
+            rangeLabel: prevReport.rangeLabel,
+            savedAt: todayStr() + ' (Auto)',
+            puReps: prevReport.puReps,
+            puTop: prevReport.puTop,
+            adherence: prevReport.adherencePct,
+            avgCal: prevReport.avgCal,
+            avgProtein: prevReport.avgProtein,
+            weightDelta: prevReport.weightDelta,
+            topTip: appliedSummary || (prevReport.suggestions[0] ? prevReport.suggestions[0].text : 'Completed week archived.')
+          });
+          if (state.weeklySnapshots.length > 16) state.weeklySnapshots.pop();
+        }
+      }
+
+      state.lastAutoCalibratedWeekStart = thisSunStr;
+      saveState();
+
+      if (appliedSummary) {
+        setTimeout(() => showToast('⚡ Weekly Rollover: ' + appliedSummary), 600);
+      }
     }
 
     function toggleAutoCalibrate() {
       state.autoCalibrateWeekly = !state.autoCalibrateWeekly;
       saveState();
-      updateAutoCalibrateUI();
-      showToast(state.autoCalibrateWeekly
-        ? 'Sunday Auto-Calibrate enabled.'
-        : 'Sunday Auto-Calibrate paused (manual apply only).');
-    }
-
-    function updateAutoCalibrateUI() {
-      const isOn = state.autoCalibrateWeekly !== false;
-      const btn = document.getElementById('autoCalToggleBtn');
-      const txt = document.getElementById('autoCalStatusText');
-      if (!btn || !txt) return;
-      btn.textContent = isOn ? 'Auto: ON ✓' : 'Auto: OFF';
-      btn.style.borderColor = isOn ? 'var(--green)' : 'var(--border)';
-      btn.style.color = isOn ? 'var(--green)' : 'var(--muted)';
-      txt.textContent = isOn
-        ? 'On (Auto-snapshots & calibrates every Sunday)'
-        : 'Off (Review & tap Apply Now manually)';
-    }
-
-    function applyAdjustmentsFromReport(report, isAutomatic = false) {
-      const adj = report.adjustments;
-      let changed = false;
-
-      if (adj.calDelta !== 0) {
-        const nextCal = Math.max(1400, Math.min(4000, (state.calTarget || 2200) + adj.calDelta));
-        if (nextCal !== state.calTarget) {
-          state.calTarget = nextCal;
-          changed = true;
-        }
-      }
-
-      if (adj.puMode && adj.puMode !== state.pullUpAdjustmentMode) {
-        state.pullUpAdjustmentMode = adj.puMode;
-        changed = true;
-      }
-
-      const snap = {
-        id: 'snap_' + Date.now(),
-        rangeLabel: report.rangeLabel,
-        savedAt: todayStr(),
-        puReps: report.puTotalReps,
-        puTop: report.puTopSet,
-        adherence: report.adherencePct,
-        avgCal: report.avgCal,
-        avgProtein: report.avgProtein,
-        weightDelta: report.weightDelta,
-        topTip: adj.summaryNotes.length
-          ? `${isAutomatic ? 'Auto-Applied' : 'Applied'}: ${adj.summaryNotes.join(' • ')}`
-          : (report.suggestions[0] ? report.suggestions[0].text : '')
-      };
-
-      if (!state.weeklySnapshots) state.weeklySnapshots = [];
-      state.weeklySnapshots.unshift(snap);
-      state.weeklySnapshots = state.weeklySnapshots.slice(0, 12);
-
-      saveState();
-      renderFitness();
-      renderBody();
-      renderWeeklySummary();
-
-      if (!isAutomatic) {
-        showToast(changed
-          ? `Applied weekly adjustments (${adj.summaryNotes.join(', ')})!`
-          : 'Weekly snapshot saved — targets already optimal!');
-      }
-      return changed;
+      renderProgress();
+      showToast(state.autoCalibrateWeekly ? 'Sunday Auto-Calibrate enabled ✓' : 'Sunday Auto-Calibrate paused');
     }
 
     function applyRecommendedAdjustments() {
-      const report = computeWeeklyReport(aarMode);
-      applyAdjustmentsFromReport(report, false);
-    }
-
-    function runWeeklyAutoRollover() {
-      const thisWin = getAarDateWindow('thisWeek');
-      if (!state.lastAutoCalibratedWeekStart) {
-        state.lastAutoCalibratedWeekStart = thisWin.startStr;
-        saveState();
+      if (!currentPendingAdjustments || !currentPendingAdjustments.hasActionableChanges) {
+        showToast('Targets are already calibrated!');
         return;
       }
-
-      // Trigger once when entering a brand-new Sun–Sat week
-      if (state.lastAutoCalibratedWeekStart !== thisWin.startStr) {
-        state.lastAutoCalibratedWeekStart = thisWin.startStr;
-        if (state.autoCalibrateWeekly !== false) {
-          const prevReport = computeWeeklyReport('prevWeek');
-          const hasAnyPrevData = prevReport.puSessionsLogged > 0 || prevReport.calDays > 0 || prevReport.weightDelta !== null;
-          if (hasAnyPrevData) {
-            applyAdjustmentsFromReport(prevReport, true);
-            showToast(`🔄 New Week Auto-Calibrated from ${prevReport.rangeLabel}!`);
-            return;
-          }
-        }
-        saveState();
-      }
-    }
-
-    function renderWeeklySummary() {
-      updateAutoCalibrateUI();
-      const report = computeWeeklyReport(aarMode);
-      const protGoal = state.proteinTarget || 165;
-      document.getElementById('aarDateRangeLabel').textContent = report.rangeLabel;
-      document.getElementById('aarPuSummary').textContent = `${report.puTotalReps} reps`;
-      document.getElementById('aarPuSub').textContent = `Top Set: ${report.puTopSet} • ${report.puSessionsLogged}/3 Days`;
-
-      const adhEl = document.getElementById('aarAdherenceVal');
-      adhEl.textContent = `${report.adherencePct}%`;
-      adhEl.style.color = report.adherencePct >= 75 ? 'var(--green)' : report.adherencePct >= 45 ? 'var(--yellow)' : 'var(--text)';
-      document.getElementById('aarAdherenceSub').textContent = `Mobility: ${report.mobilityPct}%`;
-
-      const calEl = document.getElementById('aarCalAvg');
-      calEl.textContent = report.avgCal !== null ? `${report.avgCal} kcal` : '-- kcal';
-      calEl.style.color = report.avgCal === null ? 'var(--text)' : report.avgCal <= state.calTarget ? 'var(--green)' : 'var(--yellow)';
-      document.getElementById('aarCalSub').textContent = report.calDays > 0 ? `${report.calDays} day(s) logged` : 'No meals logged';
-
-      const protEl = document.getElementById('aarProteinAvg');
-      protEl.textContent = report.avgProtein !== null ? `${report.avgProtein}g / ${protGoal}g` : `-- / ${protGoal}g`;
-      protEl.style.color = report.avgProtein === null
-        ? 'var(--accent)'
-        : report.avgProtein >= protGoal * 0.95
-          ? 'var(--green)'
-          : report.avgProtein >= protGoal * 0.85
-            ? 'var(--accent)'
-            : 'var(--yellow)';
-      document.getElementById('aarProteinSub').textContent = report.avgProtein !== null
-        ? `${Math.round((report.avgProtein / protGoal) * 100)}% of daily target`
-        : 'Avg Daily Protein';
-
-      const wEl = document.getElementById('aarWeightDelta');
-      if (report.weightDelta !== null) {
-        const sign = report.weightDelta > 0 ? '+' : '';
-        wEl.textContent = `${sign}${report.weightDelta.toFixed(1)} lbs`;
-        wEl.style.color = report.weightDelta < 0 ? 'var(--green)' : report.weightDelta > 0.3 ? 'var(--yellow)' : 'var(--text)';
-        document.getElementById('aarWeightSub').textContent = `Weekly Weight Change (Goal: ${state.targetWeight || 155} lbs)`;
-      } else {
-        wEl.textContent = '-- lbs';
-        wEl.style.color = 'var(--text)';
-        document.getElementById('aarWeightSub').textContent = `Weekly Weight Change (Goal: ${state.targetWeight || 155} lbs)`;
-      }
-
-      const applyBtn = document.getElementById('applyAdjustmentsBtn');
-      if (applyBtn) {
-        const hasActionable = report.adjustments && (report.adjustments.calDelta !== 0 || report.adjustments.puMode !== state.pullUpAdjustmentMode);
-        applyBtn.style.display = hasActionable ? 'inline-block' : 'none';
-      }
-
-      document.getElementById('aarSuggestionsList').innerHTML = report.suggestions.map(s => `
-        <div class="suggestion-item ${s.type}">
-          <div class="suggestion-tag">${escapeHtml(s.tag)}</div>
-          <div>${escapeHtml(s.text)}</div>
-        </div>
-      `).join('');
-
-      renderSavedSnapshots();
+      state.calTarget = currentPendingAdjustments.recommendedCalTarget;
+      state.pullUpAdjustmentMode = currentPendingAdjustments.recommendedPuMode;
+      saveState();
+      renderFitness();
+      renderBody();
+      renderProgress();
+      showToast('⚡ Applied: ' + currentPendingAdjustments.adjustmentReasons.join(' • '));
     }
 
     function saveWeeklySnapshot() {
-      const report = computeWeeklyReport(aarMode);
+      const rep = computeWeeklyReport(aarMode);
       const snap = {
-        id: 'snap_' + Date.now(),
-        rangeLabel: report.rangeLabel,
+        id: Date.now(),
+        rangeLabel: rep.rangeLabel,
         savedAt: todayStr(),
-        puReps: report.puTotalReps,
-        puTop: report.puTopSet,
-        adherence: report.adherencePct,
-        avgCal: report.avgCal,
-        avgProtein: report.avgProtein,
-        weightDelta: report.weightDelta,
-        topTip: report.suggestions[0] ? report.suggestions[0].text : ''
+        puReps: rep.puReps,
+        puTop: rep.puTop,
+        adherence: rep.adherencePct,
+        avgCal: rep.avgCal,
+        avgProtein: rep.avgProtein,
+        weightDelta: rep.weightDelta,
+        topTip: rep.suggestions[0] ? rep.suggestions[0].text : 'Keep up the consistency.'
       };
-      if (!state.weeklySnapshots) state.weeklySnapshots = [];
       state.weeklySnapshots.unshift(snap);
-      state.weeklySnapshots = state.weeklySnapshots.slice(0, 12);
+      if (state.weeklySnapshots.length > 12) state.weeklySnapshots.pop();
+      saveState();
       showSnapshots = true;
-      saveState();
-      renderSavedSnapshots();
-      showToast(`Saved weekly review (${report.rangeLabel})`);
+      renderProgress();
+      showToast('📌 Weekly summary snapshot saved!');
     }
 
-    function toggleSnapshots() {
+    function toggleSnapshotsView() {
       showSnapshots = !showSnapshots;
-      renderSavedSnapshots();
-    }
-
-    function deleteSnapshot(id) {
-      state.weeklySnapshots = (state.weeklySnapshots || []).filter(s => s.id !== id);
-      saveState();
-      renderSavedSnapshots();
-    }
-
-    function renderSavedSnapshots() {
-      const container = document.getElementById('weeklySnapshotsContainer');
-      const snaps = state.weeklySnapshots || [];
-      if (!snaps.length) {
-        container.innerHTML = '';
-        return;
-      }
-
-      const headerBtn = `
-        <button class="secondary" style="width:100%; font-size:0.78rem; padding:7px;" onclick="toggleSnapshots()">
-          ${showSnapshots ? '▲ Hide' : '▼ View'} Saved Weekly Snapshots (${snaps.length})
-        </button>
-      `;
-
-      if (!showSnapshots) {
-        container.innerHTML = headerBtn;
-        return;
-      }
-
-      const listHtml = snaps.map(s => `
-        <div class="snapshot-item">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
-            <strong style="color:var(--accent);">${escapeHtml(s.rangeLabel)}</strong>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span style="font-size:0.7rem; color:var(--muted);">Saved ${s.savedAt}</span>
-              <button class="danger" style="padding:2px 6px; font-size:0.7rem;" onclick="deleteSnapshot('${s.id}')">✕</button>
-            </div>
-          </div>
-          <div style="color:var(--text); margin-bottom:4px;">
-            Pull-Ups: <strong>${s.puReps}</strong> (Max ${s.puTop}) &bull; Routine: <strong>${s.adherence}%</strong>
-            ${s.avgCal ? ` &bull; Avg: <strong>${s.avgCal} kcal</strong>` : ''}
-            ${s.avgProtein ? ` &bull; Prot: <strong>${s.avgProtein}g</strong>` : ''}
-            ${s.weightDelta !== null ? ` &bull; Wt: <strong>${s.weightDelta > 0 ? '+' : ''}${s.weightDelta.toFixed(1)} lbs</strong>` : ''}
-          </div>
-          <div style="font-size:0.75rem; color:var(--muted);">${escapeHtml(s.topTip)}</div>
-        </div>
-      `).join('');
-
-      container.innerHTML = headerBtn + listHtml;
+      renderProgress();
     }
 
     function renderProgress() {
-      renderWeeklySummary();
+      const isAuto = state.autoCalibrateWeekly !== false;
+      document.getElementById('autoCalToggleBtn').textContent = isAuto ? 'Auto: ON ✓' : 'Auto: OFF';
+      document.getElementById('autoCalToggleBtn').style.borderColor = isAuto ? 'var(--green)' : 'var(--border)';
+      document.getElementById('autoCalToggleBtn').style.color = isAuto ? 'var(--green)' : 'var(--muted)';
+      document.getElementById('autoCalStatusText').textContent = isAuto
+        ? 'On (Auto-adjusts calories & pull-up focus every Sunday)'
+        : 'Off (Advisory suggestions only)';
 
-      // 1. Pull-Up Goal Progression
-      const startPu = state.startPullUpSet || 7;
-      const curPu = state.maxPullUpSet || 7;
-      const goalPu = state.pullUpGoal || 20;
-      const puRem = Math.max(0, goalPu - curPu);
-      const puSpan = Math.max(1, goalPu - startPu);
-      const puPct = curPu >= goalPu
-        ? 100
-        : Math.max(0, Math.min(100, Math.round(((curPu - startPu) / puSpan) * 100)));
+      const rep = computeWeeklyReport(aarMode);
+      currentPendingAdjustments = rep;
+      const applyBtn = document.getElementById('applyAdjustmentsBtn');
+      applyBtn.style.display = rep.hasActionableChanges ? 'inline-block' : 'none';
 
-      document.getElementById('progPuTitle').textContent = `Pull-Up Progression → ${goalPu} Reps`;
+      document.getElementById('aarDateRangeLabel').textContent = rep.rangeLabel;
+      document.getElementById('aarPuSummary').textContent = `${rep.puReps} reps`;
+      document.getElementById('aarPuSub').textContent = `Top Set: ${rep.puTop} • ${rep.puDays}/3 Days`;
+      document.getElementById('aarAdherenceVal').textContent = `${rep.adherencePct}%`;
+      document.getElementById('aarAdherenceSub').textContent = `Workouts • Mobility ${rep.mobilityPct}%`;
+      document.getElementById('aarCalAvg').textContent = rep.avgCal !== null ? `${rep.avgCal} kcal` : '-- kcal';
+      document.getElementById('aarCalSub').textContent = `${rep.calDays} day(s) logged (Goal ${state.calTarget})`;
+      document.getElementById('aarProteinAvg').textContent = rep.avgProtein !== null ? `${rep.avgProtein} g` : '-- g';
+      document.getElementById('aarProteinSub').textContent = `Avg Protein (Goal ${state.proteinTarget || 165}g)`;
+
+      const wEl = document.getElementById('aarWeightDelta');
+      if (rep.weightDelta !== null) {
+        wEl.textContent = `${rep.weightDelta > 0 ? '+' : ''}${rep.weightDelta.toFixed(1)} lbs`;
+        wEl.style.color = rep.weightDelta <= 0 ? 'var(--green)' : 'var(--yellow)';
+      } else {
+        wEl.textContent = '-- lbs';
+        wEl.style.color = 'var(--text)';
+      }
+
+      document.getElementById('aarSuggestionsList').innerHTML = rep.suggestions.map(s => `
+        <div class="suggestion-item ${s.tone}">
+          <div class="suggestion-tag">${s.tag}</div>
+          <div>${s.text}</div>
+        </div>
+      `).join('');
+
+      const snapContainer = document.getElementById('weeklySnapshotsContainer');
+      if (state.weeklySnapshots && state.weeklySnapshots.length > 0) {
+        snapContainer.innerHTML = `
+          <button class="secondary" style="width:100%; font-size:0.78rem; padding:7px;" onclick="toggleSnapshotsView()">
+            ${showSnapshots ? '▲ Hide' : '▼ View'} Saved Weekly History (${state.weeklySnapshots.length})
+          </button>
+          ${showSnapshots ? state.weeklySnapshots.map(s => `
+            <div class="snapshot-item">
+              <div style="display:flex; justify-content:space-between; font-weight:700; color:var(--accent);">
+                <span>${s.rangeLabel}</span>
+                <span>${s.puReps} PU reps &bull; ${s.adherence}% Adh</span>
+              </div>
+              <div style="color:var(--muted); margin-top:3px;">
+                Avg: ${s.avgCal ? s.avgCal + ' kcal' : '--'} &bull; ${s.avgProtein ? s.avgProtein + 'g P' : '--'} &bull; Weight: ${s.weightDelta !== null ? (s.weightDelta > 0 ? '+' : '') + s.weightDelta + ' lbs' : '--'}
+              </div>
+              <div style="margin-top:4px; font-size:0.76rem;">${s.topTip}</div>
+            </div>
+          `).join('') : ''}
+        `;
+      } else {
+        snapContainer.innerHTML = '';
+      }
+
+      // 1. Pull-Up Progression Metrics
+      const startPU = state.startPullUpSet || 7;
+      const curPU = state.maxPullUpSet || 7;
+      const goalPU = state.pullUpGoal || 20;
+      const puRem = Math.max(0, goalPU - curPU);
+      const puDenom = Math.max(1, goalPU - startPU);
+      const puPct = curPU >= goalPU ? 100 : Math.max(0, Math.min(100, Math.round(((curPU - startPU) / puDenom) * 100)));
+
+      document.getElementById('progPuTitle').textContent = `Pull-Up Progression → ${goalPU} Reps`;
       document.getElementById('progPuPctBadge').textContent = `${puPct}%`;
-      document.getElementById('progPuStart').textContent = startPu;
-      document.getElementById('progPuCurrent').textContent = curPu;
-      document.getElementById('progPuRemaining').textContent = puRem === 0 ? 'Goal Hit!' : puRem;
-      document.getElementById('progPuFill').style.width = `${puPct}%`;
+      document.getElementById('progPuStart').textContent = startPU;
+      document.getElementById('progPuCurrent').textContent = curPU;
+      document.getElementById('progPuRemaining').textContent = puRem;
+      document.getElementById('progPuFill').style.width = puPct + '%';
 
-      // Milestones (8, 10, 12, 15, Goal)
-      const milestones = [8, 10, 12, 15, goalPu];
+      const milestones = [8, 10, 12, 15, goalPU];
       document.getElementById('puMilestonesRow').innerHTML = milestones.map(m => {
-        const unlocked = curPu >= m;
-        return `<div class="milestone-badge ${unlocked ? 'unlocked' : ''}">${unlocked ? '✓ ' : ''}${m} Reps</div>`;
+        const unlocked = curPU >= m;
+        return `<div class="milestone-badge ${unlocked ? 'unlocked' : ''}">${m} ${unlocked ? '✓' : ''}</div>`;
       }).join('');
 
-      // Pull-Up SVG Chart
-      const puDates = Object.keys(state.pullUpLogs || {}).sort().slice(-14);
-      const puSeries = puDates.map(d => {
-        const arr = state.pullUpLogs[d] || [];
-        return {
-          date: d.slice(5),
-          top: arr.length ? Math.max(...arr) : 0,
-          vol: arr.reduce((a, b) => a + b, 0)
-        };
-      });
-      renderPullUpSvgChart(puSeries);
+      const puDates = Object.keys(state.pullUpLogs).filter(d => (state.pullUpLogs[d] || []).length > 0).sort().slice(-10);
+      const puChartEl = document.getElementById('puTrendChart');
+      if (puDates.length === 0) {
+        puChartEl.innerHTML = `<div style="font-size:0.8rem; color:var(--muted); text-align:center; padding:18px 0;">Log pull-up sets on the Fitness tab to plot your progression curve.</div>`;
+      } else {
+        const points = puDates.map(d => {
+          const arr = state.pullUpLogs[d];
+          return {
+            date: d.slice(5),
+            top: Math.max(...arr),
+            vol: arr.reduce((a, b) => a + b, 0)
+          };
+        });
+        puChartEl.innerHTML = renderPullUpSvgChart(points, goalPU);
+      }
 
-      // 2. Weight Goal Progression
-      const targetW = parseFloat(state.targetWeight) || 155;
-      const weightLogs = (state.bodyMetrics || []).filter(m => typeof m.weight === 'number' && !isNaN(m.weight));
-      const firstW = state.startWeight || (weightLogs.length ? weightLogs[0].weight : null);
-      const curW = weightLogs.length ? weightLogs[weightLogs.length - 1].weight : firstW;
+      // 2. Weight Progression Metrics
+      const weightEntries = [...(state.bodyMetrics || [])]
+        .filter(m => m.weight !== null && m.weight !== undefined)
+        .sort((a, b) => a.date.localeCompare(b.date));
+      const goalW = state.targetWeight || 155;
+      document.getElementById('progWeightTitle').textContent = `Weight Progression → ${goalW.toFixed(1)} lbs`;
+      document.getElementById('chartGoalLabel').textContent = goalW;
 
-      document.getElementById('progWeightTitle').textContent = `Weight Progression → ${targetW.toFixed(1)} lbs`;
-      document.getElementById('chartGoalLabel').textContent = targetW;
+      const startW = state.startWeight || (weightEntries.length ? weightEntries[0].weight : null);
+      const curW = weightEntries.length ? weightEntries[weightEntries.length - 1].weight : startW;
 
-      if (firstW !== null && curW !== null) {
-        const totalToLose = Math.max(0.1, firstW - targetW);
-        const lost = firstW - curW;
-        const left = Math.max(0, curW - targetW);
-        const wPct = curW <= targetW
-          ? 100
-          : Math.max(0, Math.min(100, Math.round((lost / totalToLose) * 100)));
+      if (startW && curW) {
+        const lost = Number((startW - curW).toFixed(1));
+        const left = Number(Math.max(0, curW - goalW).toFixed(1));
+        const totalToLose = Math.max(0.1, startW - goalW);
+        const wPct = curW <= goalW ? 100 : Math.max(0, Math.min(100, Math.round(((startW - curW) / totalToLose) * 100)));
 
-        document.getElementById('progWeightPctBadge').textContent = `${wPct}%`;
-        document.getElementById('progWStart').textContent = firstW.toFixed(1);
+        document.getElementById('progWStart').textContent = startW.toFixed(1);
         document.getElementById('progWCurrent').textContent = curW.toFixed(1);
         document.getElementById('progWLost').textContent = (lost >= 0 ? '-' : '+') + Math.abs(lost).toFixed(1);
-        document.getElementById('progWLeft').textContent = left === 0 ? 'Goal!' : left.toFixed(1);
-        document.getElementById('progWeightFill').style.width = `${wPct}%`;
+        document.getElementById('progWLeft').textContent = left.toFixed(1);
+        document.getElementById('progWeightFill').style.width = wPct + '%';
+        document.getElementById('progWeightPctBadge').textContent = `${wPct}%`;
       } else {
-        document.getElementById('progWeightPctBadge').textContent = '0%';
         document.getElementById('progWStart').textContent = '--';
         document.getElementById('progWCurrent').textContent = '--';
         document.getElementById('progWLost').textContent = '0.0';
         document.getElementById('progWLeft').textContent = '--';
         document.getElementById('progWeightFill').style.width = '0%';
+        document.getElementById('progWeightPctBadge').textContent = '0%';
       }
 
-      renderWeightSvgChart(weightLogs.slice(-14), targetW);
-      renderMeasurementDeltas(state.bodyMetrics || []);
+      const wChartEl = document.getElementById('weightTrendChart');
+      if (weightEntries.length === 0) {
+        wChartEl.innerHTML = `<div style="font-size:0.8rem; color:var(--muted); text-align:center; padding:18px 0;">Log your weight on the Body/Cal tab to view your trend toward ${goalW} lbs.</div>`;
+      } else {
+        wChartEl.innerHTML = renderWeightSvgChart(weightEntries.slice(-14), goalW);
+      }
+
+      // 3. Measurement Deltas
+      const deltaContainer = document.getElementById('measurementDeltas');
+      const fields = [
+        { key: 'waist', label: 'Waist' },
+        { key: 'chest', label: 'Chest' },
+        { key: 'arms', label: 'Arms' }
+      ];
+      deltaContainer.innerHTML = fields.map(f => {
+        const logs = [...(state.bodyMetrics || [])]
+          .filter(m => m[f.key] !== null && m[f.key] !== undefined)
+          .sort((a, b) => a.date.localeCompare(b.date));
+        if (logs.length === 0) {
+          return `<div class="stat-box"><div class="stat-val" style="font-size:0.95rem;">--</div><div class="stat-lbl">${f.label} (in)</div></div>`;
+        }
+        const first = logs[0][f.key];
+        const latest = logs[logs.length - 1][f.key];
+        const diff = Number((latest - first).toFixed(1));
+        const diffStr = logs.length > 1 ? ` (${diff > 0 ? '+' : ''}${diff}")` : '';
+        return `<div class="stat-box"><div class="stat-val" style="font-size:0.95rem;">${latest}"<span style="font-size:0.72rem; color:var(--muted);">${diffStr}</span></div><div class="stat-lbl">${f.label}</div></div>`;
+      }).join('');
     }
 
-    function renderPullUpSvgChart(series) {
-      const container = document.getElementById('puTrendChart');
-      if (!series.length) {
-        container.innerHTML = '<div style="font-size:0.8rem; color:var(--muted); text-align:center; padding:18px 0;">Log pull-up sets on the Fitness tab to generate your trend chart.</div>';
-        return;
-      }
+    function renderPullUpSvgChart(points, goalPU) {
+      const W = 320, H = 120, padX = 24, padY = 18;
+      const maxTop = Math.max(goalPU, ...points.map(p => p.top));
+      const maxVol = Math.max(10, ...points.map(p => p.vol));
+      const stepX = points.length > 1 ? (W - padX * 2) / (points.length - 1) : 0;
 
-      const w = 320, h = 115, padL = 24, padR = 12, padT = 12, padB = 22;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
-      const maxVal = Math.max(10, ...series.map(s => Math.max(s.top, s.vol)));
+      const bars = points.map((p, i) => {
+        const x = points.length > 1 ? padX + i * stepX : W / 2;
+        const barH = Math.round(((p.vol / maxVol) * (H - padY * 2)));
+        return `<rect x="${x - 6}" y="${H - padY - barH}" width="12" height="${barH}" rx="3" fill="rgba(34, 197, 94, 0.25)" />`;
+      }).join('');
 
-      const getX = i => series.length === 1 ? padL + plotW / 2 : padL + (i / (series.length - 1)) * plotW;
-      const getY = val => padT + plotH - (val / maxVal) * plotH;
+      const coords = points.map((p, i) => {
+        const x = points.length > 1 ? padX + i * stepX : W / 2;
+        const y = H - padY - ((p.top / maxTop) * (H - padY * 2));
+        return { x, y, top: p.top, date: p.date };
+      });
 
-      const volPoints = series.map((s, i) => `${getX(i).toFixed(1)},${getY(s.vol).toFixed(1)}`).join(' ');
-      const topPoints = series.map((s, i) => `${getX(i).toFixed(1)},${getY(s.top).toFixed(1)}`).join(' ');
-
-      const circles = series.map((s, i) => `
-        <circle cx="${getX(i).toFixed(1)}" cy="${getY(s.vol).toFixed(1)}" r="3" fill="#22c55e" />
-        <circle cx="${getX(i).toFixed(1)}" cy="${getY(s.top).toFixed(1)}" r="3.5" fill="#e4e4e7" />
-        <text x="${getX(i).toFixed(1)}" y="${h - 5}" font-size="8" fill="#a1a1aa" text-anchor="middle">${s.date}</text>
+      const poly = coords.map(c => `${c.x},${c.y}`).join(' ');
+      const dots = coords.map(c => `
+        <circle cx="${c.x}" cy="${c.y}" r="3.5" fill="#e4e4e7" />
+        <text x="${c.x}" y="${c.y - 6}" text-anchor="middle" fill="#f8fafc" font-size="9" font-weight="bold">${c.top}</text>
+        <text x="${c.x}" y="${H - 4}" text-anchor="middle" fill="#94a3b8" font-size="8">${c.date}</text>
       `).join('');
 
-      container.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
-          <line x1="${padL}" y1="${padT}" x2="${padL}" y2="${padT + plotH}" stroke="#27272a" stroke-width="1" />
-          <line x1="${padL}" y1="${padT + plotH}" x2="${w - padR}" y2="${padT + plotH}" stroke="#27272a" stroke-width="1" />
-          <text x="2" y="${padT + 6}" font-size="8" fill="#a1a1aa">${maxVal}</text>
-          <text x="2" y="${padT + plotH}" font-size="8" fill="#a1a1aa">0</text>
-          ${series.length > 1 ? `<polyline fill="none" stroke="#22c55e" stroke-width="2" stroke-dasharray="3,2" points="${volPoints}" />` : ''}
-          ${series.length > 1 ? `<polyline fill="none" stroke="#e4e4e7" stroke-width="2.5" points="${topPoints}" />` : ''}
-          ${circles}
-        </svg>
-      `;
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:130px; display:block;">
+        ${bars}
+        ${coords.length > 1 ? `<polyline fill="none" stroke="#e4e4e7" stroke-width="2" points="${poly}" />` : ''}
+        ${dots}
+      </svg>`;
     }
 
-    function renderWeightSvgChart(logs, targetW, containerId = 'weightTrendChart') {
-      const container = document.getElementById(containerId);
-      if (!container) return;
-      if (!logs.length) {
-        container.innerHTML = `<div style="font-size:0.8rem; color:var(--muted); text-align:center; padding:18px 0;">Log your weight above to visualize your progress toward ${targetW.toFixed(1)} lbs.</div>`;
-        return;
+    function renderWeightSvgChart(entries, goalW) {
+      if (!entries || entries.length === 0) {
+        return `<div style="font-size:0.8rem; color:var(--muted); text-align:center; padding:18px 0;">Log your weight above to plot your progress toward ${goalW} lbs.</div>`;
       }
+      const W = 320, H = 135, padX = 28, padY = 20;
+      const vals = entries.map(e => e.weight);
+      const minV = Math.min(goalW - 1, ...vals) - 1;
+      const maxV = Math.max(goalW + 1, ...vals) + 1;
+      const span = Math.max(1, maxV - minV);
+      const stepX = entries.length > 1 ? (W - padX * 2) / (entries.length - 1) : 0;
 
-      const w = 320, h = 126, padL = 32, padR = 14, padT = 18, padB = 22;
-      const plotW = w - padL - padR;
-      const plotH = h - padT - padB;
+      const goalY = H - padY - (((goalW - minV) / span) * (H - padY * 2));
+      const coords = entries.map((e, i) => {
+        const x = entries.length > 1 ? padX + i * stepX : W / 2;
+        const y = H - padY - (((e.weight - minV) / span) * (H - padY * 2));
+        return { x, y, w: e.weight, date: e.date.slice(5) };
+      });
 
-      const vals = logs.map(l => l.weight);
-      const minVal = Math.floor(Math.min(targetW, ...vals) - 2);
-      const maxVal = Math.ceil(Math.max(targetW, ...vals) + 2);
-      const span = Math.max(1, maxVal - minVal);
-
-      const getX = i => logs.length === 1 ? padL + plotW / 2 : padL + (i / (logs.length - 1)) * plotW;
-      const getY = val => padT + plotH - ((val - minVal) / span) * plotH;
-
-      const goalY = getY(targetW).toFixed(1);
-      const linePoints = logs.map((l, i) => `${getX(i).toFixed(1)},${getY(l.weight).toFixed(1)}`).join(' ');
-      const areaPoints = logs.length > 1
-        ? `${getX(0).toFixed(1)},${(padT + plotH).toFixed(1)} ${linePoints} ${getX(logs.length - 1).toFixed(1)},${(padT + plotH).toFixed(1)}`
+      const poly = coords.map(c => `${c.x},${c.y}`).join(' ');
+      const areaPoly = coords.length > 1
+        ? `${coords[0].x},${H - padY} ${poly} ${coords[coords.length - 1].x},${H - padY}`
         : '';
 
-      const circles = logs.map((l, i) => {
-        const cx = getX(i).toFixed(1);
-        const cy = getY(l.weight).toFixed(1);
-        const showValueLabel = logs.length <= 8 || i === 0 || i === logs.length - 1;
-        const showDateLabel = logs.length <= 7 || i % Math.ceil(logs.length / 6) === 0 || i === logs.length - 1;
+      const dots = coords.map((c, idx) => {
+        const showLabel = coords.length <= 8 || idx === 0 || idx === coords.length - 1 || idx % 2 === 0;
         return `
-          <circle cx="${cx}" cy="${cy}" r="3.5" fill="#e4e4e7" />
-          ${showValueLabel ? `<text x="${cx}" y="${(getY(l.weight) - 6).toFixed(1)}" font-size="8" font-weight="700" fill="#fafafa" text-anchor="middle">${l.weight.toFixed(1)}</text>` : ''}
-          ${showDateLabel ? `<text x="${cx}" y="${h - 5}" font-size="8" fill="#a1a1aa" text-anchor="middle">${l.date.slice(5)}</text>` : ''}
+          <circle cx="${c.x}" cy="${c.y}" r="3.8" fill="#e4e4e7" />
+          ${showLabel ? `<text x="${c.x}" y="${c.y - 7}" text-anchor="middle" fill="#fafafa" font-size="8.5" font-weight="bold">${c.w}</text>` : ''}
+          ${showLabel ? `<text x="${c.x}" y="${H - 4}" text-anchor="middle" fill="#a1a1aa" font-size="7.5">${c.date}</text>` : ''}
         `;
       }).join('');
 
-      container.innerHTML = `
-        <svg viewBox="0 0 ${w} ${h}" style="width:100%; height:auto; display:block;">
-          <line x1="${padL}" y1="${goalY}" x2="${w - padR}" y2="${goalY}" stroke="#22c55e" stroke-width="1.5" stroke-dasharray="4,3" />
-          <text x="2" y="${padT + 6}" font-size="8" fill="#a1a1aa">${maxVal}</text>
-          <text x="2" y="${padT + plotH}" font-size="8" fill="#a1a1aa">${minVal}</text>
-          ${logs.length > 1 ? `<polygon fill="rgba(228, 228, 231, 0.08)" points="${areaPoints}" />` : ''}
-          ${logs.length > 1 ? `<polyline fill="none" stroke="#e4e4e7" stroke-width="2.5" points="${linePoints}" />` : ''}
-          ${circles}
-        </svg>
-      `;
+      return `<svg viewBox="0 0 ${W} ${H}" style="width:100%; height:140px; display:block;">
+        <line x1="${padX}" y1="${goalY}" x2="${W - padX}" y2="${goalY}" stroke="#22c55e" stroke-width="1.2" stroke-dasharray="4 3" />
+        <text x="${W - padX}" y="${goalY - 4}" text-anchor="end" fill="#22c55e" font-size="8" font-weight="bold">Goal ${goalW}</text>
+        ${coords.length > 1 ? `<polygon fill="rgba(228, 228, 231, 0.08)" points="${areaPoly}" />` : ''}
+        ${coords.length > 1 ? `<polyline fill="none" stroke="#e4e4e7" stroke-width="2.2" points="${poly}" />` : ''}
+        ${dots}
+      </svg>`;
     }
 
-    function renderMeasurementDeltas(metrics) {
-      const container = document.getElementById('measurementDeltas');
-      const fields = [
-        { key: 'waist', label: 'Waist', lowerBetter: true },
-        { key: 'chest', label: 'Chest', lowerBetter: false },
-        { key: 'arms', label: 'Arms', lowerBetter: false }
-      ];
-
-      container.innerHTML = fields.map(f => {
-        const valid = metrics.filter(m => typeof m[f.key] === 'number' && !isNaN(m[f.key]));
-        if (!valid.length) {
-          return `
-            <div class="stat-box">
-              <div class="stat-val" style="font-size:1rem;">--</div>
-              <div class="stat-lbl">${f.label} (in)</div>
-            </div>
-          `;
-        }
-        const first = valid[0][f.key];
-        const latest = valid[valid.length - 1][f.key];
-        const diff = latest - first;
-        const sign = diff > 0 ? '+' : '';
-        const color = diff === 0
-          ? 'var(--text)'
-          : (f.lowerBetter ? (diff < 0 ? 'var(--green)' : 'var(--yellow)') : (diff > 0 ? 'var(--green)' : 'var(--muted)'));
-
-        return `
-          <div class="stat-box">
-            <div class="stat-val" style="font-size:1rem;">${latest.toFixed(1)}"</div>
-            <div style="font-size:0.72rem; font-weight:700; color:${color};">${valid.length > 1 ? `${sign}${diff.toFixed(1)}"` : 'Baseline'}</div>
-            <div class="stat-lbl">${f.label}</div>
-          </div>
-        `;
-      }).join('');
-    }
-
-    // --- HYGIENE ---
-    function daysBetween(dateStrA, dateStrB) {
-      const a = new Date(dateStrA + 'T00:00:00');
-      const b = new Date(dateStrB + 'T00:00:00');
-      return Math.round((b - a) / (1000 * 60 * 60 * 24));
+    /* ================= HYGIENE INTERVALS ================= */
+    function daysBetween(dateStr1, dateStr2) {
+      const d1 = new Date(dateStr1 + 'T00:00:00');
+      const d2 = new Date(dateStr2 + 'T00:00:00');
+      return Math.floor((d2 - d1) / (1000 * 60 * 60 * 24));
     }
 
     function renderHygiene() {
-      const today = todayStr();
-      const container = document.getElementById('hygieneList');
-      container.innerHTML = '';
-
-      state.hygiene.forEach(item => {
-        const elapsed = daysBetween(item.lastDone, today);
+      const t = todayStr();
+      const el = document.getElementById('hygieneList');
+      el.innerHTML = state.hygiene.map(item => {
+        const elapsed = daysBetween(item.lastDone, t);
         const remaining = item.intervalDays - elapsed;
-
         let statusClass = '';
-        let badgeClass = 'ok';
-        let statusText = `In ${remaining}d`;
+        let badgeHtml = `<span class="badge ok">In ${remaining}d</span>`;
 
         if (remaining === 0) {
           statusClass = 'due';
-          badgeClass = 'due';
-          statusText = 'Due Today';
+          badgeHtml = `<span class="badge due">Due Today</span>`;
         } else if (remaining < 0) {
           statusClass = 'overdue';
-          badgeClass = 'overdue';
-          statusText = `${Math.abs(remaining)}d Overdue`;
+          badgeHtml = `<span class="badge overdue">${Math.abs(remaining)}d Overdue</span>`;
         }
 
-        const div = document.createElement('div');
-        div.className = `hygiene-item ${statusClass}`;
-        div.innerHTML = `
-          <div>
-            <div>
-              <strong>${escapeHtml(item.name)}</strong>
-              <span class="badge ${badgeClass}">${statusText}</span>
+        const isEditing = editingHygieneId === item.id;
+
+        return `
+          <div class="hygiene-item ${statusClass}">
+            <div style="flex:1;">
+              <div><strong>${item.name}</strong> ${badgeHtml}</div>
+              <div class="hygiene-meta">
+                <span>Every ${item.intervalDays}d &bull; Last:</span>
+                ${isEditing
+                  ? `<input type="date" id="hygDateInput_${item.id}" value="${item.lastDone}" max="${t}" style="padding:4px 6px; font-size:0.78rem; width:auto;" />
+                     <button class="primary" style="padding:4px 8px; font-size:0.75rem;" onclick="saveHygieneDate('${item.id}')">Save</button>
+                     <button class="secondary" style="padding:4px 7px; font-size:0.75rem;" onclick="closeHygieneModal()">✕</button>`
+                  : `<button class="date-edit-btn" onclick="openHygieneDateModal('${item.id}')" title="Tap to edit last completed date">${item.lastDone} ✎</button>`
+                }
+              </div>
             </div>
-            <div class="hygiene-meta">
-              <span>Every ${item.intervalDays}d &bull; Last:</span>
-              <button class="date-edit-btn" onclick="openHygieneDateModal('${item.id}')">${item.lastDone}</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="cal-alert-btn" onclick="exportSingleHygieneICS('${item.id}')" title="Add repeating iPhone Calendar alert">🔔</button>
+              <button class="primary" style="padding:8px 12px;" onclick="markHygieneDone('${item.id}')">Done</button>
+              <button class="danger" style="padding:8px;" onclick="deleteHygieneItem('${item.id}')">✕</button>
             </div>
-          </div>
-          <div style="display:flex; gap:6px; align-items:center;">
-            <button class="cal-alert-btn" title="Add repeating iPhone Calendar alert" onclick="exportSingleHygieneICS('${item.id}')">🔔</button>
-            <button class="primary" onclick="markHygieneDone('${item.id}')">Done</button>
-            <button class="danger" onclick="deleteHygieneItem('${item.id}')">✕</button>
           </div>
         `;
-        container.appendChild(div);
-      });
+      }).join('');
     }
 
     function markHygieneDone(id) {
       const item = state.hygiene.find(h => h.id === id);
       if (item) {
         item.lastDone = todayStr();
+        editingHygieneId = null;
         saveState();
         renderHygiene();
-        showToast(`Marked "${item.name}" done!`);
+        showToast(`✓ ${item.name} reset for ${item.intervalDays} days!`);
       }
     }
 
     function openHygieneDateModal(id) {
-      const item = state.hygiene.find(h => h.id === id);
-      if (!item) return;
       editingHygieneId = id;
-      document.getElementById('editHygieneTitle').textContent = `Last Done: ${item.name}`;
-      document.getElementById('editHygieneDateInput').value = item.lastDone;
-      document.getElementById('editHygieneModal').classList.add('open');
+      renderHygiene();
     }
 
     function closeHygieneModal() {
       editingHygieneId = null;
-      document.getElementById('editHygieneModal').classList.remove('open');
+      renderHygiene();
     }
 
-    function saveHygieneDate() {
-      const val = document.getElementById('editHygieneDateInput').value;
-      if (!val || !editingHygieneId) return;
-      const item = state.hygiene.find(h => h.id === editingHygieneId);
+    function saveHygieneDate(id) {
+      const inp = document.getElementById('hygDateInput_' + id);
+      if (!inp || !inp.value) return;
+      const item = state.hygiene.find(h => h.id === id);
       if (item) {
-        item.lastDone = val;
+        item.lastDone = inp.value;
+        editingHygieneId = null;
         saveState();
         renderHygiene();
-        showToast(`Updated "${item.name}" date.`);
+        showToast(`Updated ${item.name} date to ${inp.value}`);
       }
-      closeHygieneModal();
     }
 
     function addHygieneItem() {
-      const nameEl = document.getElementById('newHygieneName');
-      const daysEl = document.getElementById('newHygieneDays');
-      const name = nameEl.value.trim();
-      const intervalDays = parseInt(daysEl.value, 10);
-      if (!name || !intervalDays || intervalDays < 1) return;
+      const nameInp = document.getElementById('newHygieneName');
+      const daysInp = document.getElementById('newHygieneDays');
+      const name = nameInp.value.trim();
+      const intervalDays = parseInt(daysInp.value, 10);
+      if (!name || !intervalDays || intervalDays <= 0) return;
 
-      state.hygiene.push({ id: 'h' + Date.now(), name, intervalDays, lastDone: todayStr() });
-      nameEl.value = '';
-      daysEl.value = '';
+      state.hygiene.push({
+        id: 'h_' + Date.now(),
+        name,
+        intervalDays,
+        lastDone: todayStr()
+      });
+      nameInp.value = '';
+      daysInp.value = '';
       saveState();
       renderHygiene();
-      showToast(`Added "${name}" (every ${intervalDays}d).`);
+      showToast(`Added ${name} (every ${intervalDays}d)`);
     }
 
     function deleteHygieneItem(id) {
       state.hygiene = state.hygiene.filter(h => h.id !== id);
+      if (editingHygieneId === id) editingHygieneId = null;
       saveState();
       renderHygiene();
     }
 
-    // --- HOLIDAYS & BIRTHDAYS ---
+    /* ================= HOLIDAYS & BIRTHDAYS ================= */
     function getNextOccurrenceDays(month, day) {
       const now = new Date();
       const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
       let target = new Date(now.getFullYear(), month - 1, day);
-      if (target < today) target = new Date(now.getFullYear() + 1, month - 1, day);
+      if (target < today) {
+        target = new Date(now.getFullYear() + 1, month - 1, day);
+      }
       return Math.round((target - today) / (1000 * 60 * 60 * 24));
     }
 
     function renderDates() {
-      const list = document.getElementById('datesList');
-      const sorted = state.dates
+      const el = document.getElementById('datesList');
+      const sorted = [...state.dates]
         .map(d => ({ ...d, daysAway: getNextOccurrenceDays(d.month, d.day) }))
         .sort((a, b) => a.daysAway - b.daysAway);
 
-      list.innerHTML = sorted.map(d => {
-        const label = d.daysAway === 0 ? 'TODAY!' : d.daysAway === 1 ? 'Tomorrow' : `In ${d.daysAway} days`;
-        const badgeClass = d.daysAway <= 7 ? 'due' : 'ok';
-        const mmdd = `${String(d.month).padStart(2, '0')}/${String(d.day).padStart(2, '0')}`;
+      const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+      el.innerHTML = sorted.map(item => {
+        const badge = item.daysAway === 0
+          ? `<span class="badge due">Today!</span>`
+          : item.daysAway <= 14
+            ? `<span class="badge due">In ${item.daysAway}d</span>`
+            : `<span class="badge ok">In ${item.daysAway}d</span>`;
+
         return `
           <div class="list-row">
             <div>
-              <strong>${escapeHtml(d.name)}</strong>
-              <div style="font-size:0.78rem; color:var(--muted);">${mmdd}</div>
+              <strong>${item.name}</strong> ${badge}
+              <div style="font-size:0.78rem; color:var(--muted);">${monthNames[item.month - 1]} ${item.day} (Annual)</div>
             </div>
-            <div style="display:flex; align-items:center; gap:6px;">
-              <span class="badge ${badgeClass}">${label}</span>
-              <button class="cal-alert-btn" title="Add annual iPhone Calendar alert" onclick="exportSingleDateICS('${d.id}')">🔔</button>
-              <button class="danger" onclick="deleteDate('${d.id}')">✕</button>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <button class="cal-alert-btn" onclick="exportSingleDateICS('${item.id}')" title="Add annual iPhone Calendar alert">🔔</button>
+              <button class="danger" style="padding:5px 8px;" onclick="deleteImportantDate('${item.id}')">✕</button>
             </div>
           </div>
         `;
       }).join('');
     }
 
-    // --- IPHONE CALENDAR (.ICS) & WEB NOTIFICATION ALERTS ---
-    function toICSDate(dateObj) {
+    function addImportantDate() {
+      const nameInp = document.getElementById('eventNameInput');
+      const dateInp = document.getElementById('eventDateInput');
+      const name = nameInp.value.trim();
+      if (!name || !dateInp.value) return;
+
+      const parts = dateInp.value.split('-').map(Number);
+      state.dates.push({
+        id: 'd_' + Date.now(),
+        name,
+        month: parts[1],
+        day: parts[2]
+      });
+      nameInp.value = '';
+      dateInp.value = '';
+      saveState();
+      renderDates();
+      showToast(`Added ${name} to upcoming dates!`);
+    }
+
+    function deleteImportantDate(id) {
+      state.dates = state.dates.filter(d => d.id !== id);
+      saveState();
+      renderDates();
+    }
+
+    /* ================= IPHONE CALENDAR (.ICS) & NOTIFICATIONS ================= */
+    function formatICSDate(dateObj) {
       const y = dateObj.getFullYear();
       const m = String(dateObj.getMonth() + 1).padStart(2, '0');
       const d = String(dateObj.getDate()).padStart(2, '0');
       return `${y}${m}${d}`;
     }
 
-    function downloadICSFile(filename, eventsBlock) {
-      const icsContent = [
+    function escapeICS(str) {
+      return String(str || '').replace(/,/g, '\\,').replace(/;/g, '\\;').replace(/\n/g, '\\n');
+    }
+
+    function downloadICSFile(filename, eventsArray) {
+      const stamp = new Date().toISOString().replace(/[-:]/g, '').split('.')[0] + 'Z';
+      const lines = [
         'BEGIN:VCALENDAR',
         'VERSION:2.0',
-        'PRODID:-//Daily Ops Tracker//EN',
+        'PRODID:-//Daily Ops Tracker//iOS Alerts//EN',
         'CALSCALE:GREGORIAN',
-        'METHOD:PUBLISH',
-        eventsBlock,
-        'END:VCALENDAR'
-      ].join('\r\n');
+        'METHOD:PUBLISH'
+      ];
 
-      const blob = new Blob([icsContent], { type: 'text/calendar;charset=utf-8' });
+      eventsArray.forEach((ev, idx) => {
+        lines.push(
+          'BEGIN:VEVENT',
+          `UID:dailyops-${Date.now()}-${idx}@togamitsunami`,
+          `DTSTAMP:${stamp}`,
+          `DTSTART;VALUE=DATE:${ev.dtStart}`,
+          `SUMMARY:${escapeICS(ev.summary)}`,
+          `DESCRIPTION:${escapeICS(ev.description)}`,
+          `RRULE:${ev.rrule}`,
+          'BEGIN:VALARM',
+          'ACTION:DISPLAY',
+          `DESCRIPTION:${escapeICS(ev.summary)}`,
+          'TRIGGER:PT9H',
+          'END:VALARM'
+        );
+        if (ev.dayBeforeAlert) {
+          lines.push(
+            'BEGIN:VALARM',
+            'ACTION:DISPLAY',
+            `DESCRIPTION:Tomorrow: ${escapeICS(ev.summary)}`,
+            'TRIGGER:-PT15H',
+            'END:VALARM'
+          );
+        }
+        lines.push('END:VEVENT');
+      });
+
+      lines.push('END:VCALENDAR');
+      const blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
@@ -3917,94 +3960,62 @@
       document.body.appendChild(a);
       a.click();
       document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
     }
 
-    function buildHygieneVEvent(item) {
-      const base = new Date(item.lastDone + 'T09:00:00');
-      const nextDue = new Date(base);
-      nextDue.setDate(base.getDate() + item.intervalDays);
-      const dtStart = `${toICSDate(nextDue)}T090000`;
-      const dtEnd = `${toICSDate(nextDue)}T091500`;
-      const stamp = `${toICSDate(new Date())}T080000Z`;
-
-      return [
-        'BEGIN:VEVENT',
-        `UID:dailyops-hygiene-${item.id}-${Date.now()}@dailyops`,
-        `DTSTAMP:${stamp}`,
-        `DTSTART:${dtStart}`,
-        `DTEND:${dtEnd}`,
-        `SUMMARY:Daily Ops: ${item.name}`,
-        `DESCRIPTION:Scheduled hygiene interval (every ${item.intervalDays} days). Open Daily Ops to mark Done.`,
-        `RRULE:FREQ=DAILY;INTERVAL=${item.intervalDays}`,
-        'BEGIN:VALARM',
-        'TRIGGER:-PT0M',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:Due Today: ${item.name}`,
-        'END:VALARM',
-        'END:VEVENT'
-      ].join('\r\n');
-    }
-
-    function buildDateVEvent(d) {
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      let target = new Date(now.getFullYear(), d.month - 1, d.day);
-      if (target < today) target = new Date(now.getFullYear() + 1, d.month - 1, d.day);
-
-      const dtStart = `${toICSDate(target)}T090000`;
-      const dtEnd = `${toICSDate(target)}T093000`;
-      const stamp = `${toICSDate(new Date())}T080000Z`;
-
-      return [
-        'BEGIN:VEVENT',
-        `UID:dailyops-date-${d.id}-${Date.now()}@dailyops`,
-        `DTSTAMP:${stamp}`,
-        `DTSTART:${dtStart}`,
-        `DTEND:${dtEnd}`,
-        `SUMMARY:Reminder: ${d.name}`,
-        'DESCRIPTION:Annual reminder from Daily Ops Tracker.',
-        'RRULE:FREQ=YEARLY',
-        'BEGIN:VALARM',
-        'TRIGGER:-P1D',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:Tomorrow: ${d.name}`,
-        'END:VALARM',
-        'BEGIN:VALARM',
-        'TRIGGER:-PT0M',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:Today: ${d.name}`,
-        'END:VALARM',
-        'END:VEVENT'
-      ].join('\r\n');
+    function buildHygieneICSEvent(item) {
+      const parts = item.lastDone.split('-').map(Number);
+      const nextDue = new Date(parts[0], parts[1] - 1, parts[2]);
+      nextDue.setDate(nextDue.getDate() + item.intervalDays);
+      return {
+        dtStart: formatICSDate(nextDue),
+        summary: `🪒 ${item.name} (Daily Ops)`,
+        description: `Recurring hygiene task every ${item.intervalDays} day(s).`,
+        rrule: `FREQ=DAILY;INTERVAL=${item.intervalDays}`,
+        dayBeforeAlert: false
+      };
     }
 
     function exportSingleHygieneICS(id) {
       const item = state.hygiene.find(h => h.id === id);
       if (!item) return;
-      downloadICSFile(`dailyops-${item.name.toLowerCase().replace(/\s+/g, '-')}.ics`, buildHygieneVEvent(item));
-      showToast(`Calendar alert ready for "${item.name}" (repeats every ${item.intervalDays}d).`);
+      downloadICSFile(`${item.name.toLowerCase().replace(/\s+/g, '-')}.ics`, [buildHygieneICSEvent(item)]);
+      showToast('📅 Tap "Add to Calendar" to enable iPhone lock-screen alerts!');
     }
 
     function exportAllHygieneICS() {
       if (!state.hygiene.length) return;
-      const blocks = state.hygiene.map(buildHygieneVEvent).join('\r\n');
-      downloadICSFile('dailyops-all-hygiene.ics', blocks);
-      showToast(`Exported ${state.hygiene.length} repeating hygiene alerts for iPhone Calendar!`);
+      downloadICSFile('daily-ops-hygiene.ics', state.hygiene.map(buildHygieneICSEvent));
+      showToast('📅 Importing all repeating hygiene alerts to Calendar!');
+    }
+
+    function buildDateICSEvent(item) {
+      const now = new Date();
+      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      let nextOcc = new Date(now.getFullYear(), item.month - 1, item.day);
+      if (nextOcc < today) {
+        nextOcc = new Date(now.getFullYear() + 1, item.month - 1, item.day);
+      }
+      return {
+        dtStart: formatICSDate(nextOcc),
+        summary: `🎉 ${item.name}`,
+        description: 'Annual reminder from Daily Ops Tracker.',
+        rrule: 'FREQ=YEARLY',
+        dayBeforeAlert: true
+      };
     }
 
     function exportSingleDateICS(id) {
       const item = state.dates.find(d => d.id === id);
       if (!item) return;
-      downloadICSFile(`dailyops-${item.name.toLowerCase().replace(/\s+/g, '-')}.ics`, buildDateVEvent(item));
-      showToast(`Annual calendar alert ready for "${item.name}" (1 day before + day of).`);
+      downloadICSFile(`${item.name.toLowerCase().replace(/\s+/g, '-')}.ics`, [buildDateICSEvent(item)]);
+      showToast('📅 Tap "Add to Calendar" for 1-day-prior & 9 AM alerts!');
     }
 
     function exportAllDatesICS() {
       if (!state.dates.length) return;
-      const blocks = state.dates.map(buildDateVEvent).join('\r\n');
-      downloadICSFile('dailyops-important-dates.ics', blocks);
-      showToast(`Exported ${state.dates.length} annual date reminders for iPhone Calendar!`);
+      downloadICSFile('daily-ops-dates.ics', state.dates.map(buildDateICSEvent));
+      showToast('📅 Importing all annual dates & birthdays to Calendar!');
     }
 
     function updateNotifBtnState() {
@@ -4015,73 +4026,56 @@
         return;
       }
       if (Notification.permission === 'granted') {
-        btn.textContent = 'Alerts On ✓';
+        btn.textContent = 'Alerts: ON ✓';
         btn.style.borderColor = 'var(--green)';
         btn.style.color = 'var(--green)';
+      } else if (Notification.permission === 'denied') {
+        btn.textContent = 'Blocked in iOS';
+      } else {
+        btn.textContent = 'Enable Alerts';
       }
     }
 
     async function requestAppNotifications() {
       if (!('Notification' in window)) {
-        showToast('Use the 🔔 buttons to add native iPhone Calendar notifications.');
+        showToast('On iPhone, add to Home Screen first or tap 🔔 to sync to Apple Calendar.');
         return;
       }
-      try {
-        const perm = await Notification.requestPermission();
-        updateNotifBtnState();
-        if (perm === 'granted') {
-          checkDueNotifications(true);
-        } else {
-          showToast('Notifications blocked—use the 🔔 buttons for iOS Calendar alerts.');
-        }
-      } catch {
-        showToast('Add to Home Screen in Safari first, or use 🔔 Calendar alerts.');
+      const perm = await Notification.requestPermission();
+      updateNotifBtnState();
+      if (perm === 'granted') {
+        checkDueNotifications(true);
+        showToast('🔔 In-app notifications enabled!');
+      } else {
+        showToast('Tip: Tap 🔔 on any item to get native iOS Calendar alerts.');
       }
     }
 
-    function checkDueNotifications(forceNotify = false) {
+    function checkDueNotifications(force) {
       if (!('Notification' in window) || Notification.permission !== 'granted') return;
-      const today = todayStr();
-      const lastNotifiedKey = 'daily_ops_last_notif_date';
-      if (!forceNotify && localStorage.getItem(lastNotifiedKey) === today) return;
+      const t = todayStr();
+      if (!force && localStorage.getItem('daily_ops_last_notif') === t) return;
 
-      const dueHygiene = state.hygiene.filter(item => (item.intervalDays - daysBetween(item.lastDone, today)) <= 0);
-      const dueDates = state.dates.filter(d => getNextOccurrenceDays(d.month, d.day) <= 1);
+      const dueItems = [];
+      state.hygiene.forEach(h => {
+        const rem = h.intervalDays - daysBetween(h.lastDone, t);
+        if (rem <= 0) dueItems.push(`${h.name} (${rem === 0 ? 'due today' : Math.abs(rem) + 'd overdue'})`);
+      });
+      state.dates.forEach(d => {
+        const daysAway = getNextOccurrenceDays(d.month, d.day);
+        if (daysAway === 0) dueItems.push(`${d.name} (Today!)`);
+        else if (daysAway === 1) dueItems.push(`${d.name} (Tomorrow)`);
+      });
 
-      const lines = [];
-      if (dueHygiene.length) lines.push(`Hygiene due: ${dueHygiene.map(h => h.name).join(', ')}`);
-      if (dueDates.length) lines.push(`Upcoming: ${dueDates.map(d => d.name).join(', ')}`);
-
-      if (lines.length) {
-        new Notification('Daily Ops Reminder', { body: lines.join(' • ') });
-        localStorage.setItem(lastNotifiedKey, today);
-      } else if (forceNotify) {
-        showToast('Alerts enabled! Nothing is overdue today.');
+      if (dueItems.length > 0) {
+        new Notification('Daily Ops Reminder', {
+          body: dueItems.join(' • ')
+        });
+        localStorage.setItem('daily_ops_last_notif', t);
       }
     }
 
-    function addImportantDate() {
-      const nameEl = document.getElementById('eventNameInput');
-      const dateEl = document.getElementById('eventDateInput');
-      const name = nameEl.value.trim();
-      if (!name || !dateEl.value) return;
-
-      const [, m, d] = dateEl.value.split('-').map(Number);
-      state.dates.push({ id: 'd' + Date.now(), name, month: m, day: d });
-      nameEl.value = '';
-      dateEl.value = '';
-      saveState();
-      renderDates();
-      showToast(`Added ${name}`);
-    }
-
-    function deleteDate(id) {
-      state.dates = state.dates.filter(d => d.id !== id);
-      saveState();
-      renderDates();
-    }
-
-    // --- SETTINGS & BACKUP ---
+    /* ================= SETTINGS & JSON BACKUP ================= */
     function openSettings() {
       document.getElementById('maxPullUpInput').value = state.maxPullUpSet;
       document.getElementById('pullUpGoalInput').value = state.pullUpGoal || 20;
@@ -4100,25 +4094,25 @@
     }
 
     function saveAllGoals() {
-      const maxPu = parseInt(document.getElementById('maxPullUpInput').value, 10);
-      const goalPu = parseInt(document.getElementById('pullUpGoalInput').value, 10);
-      const startW = parseFloat(document.getElementById('startWeightInput').value);
-      const targetW = parseFloat(document.getElementById('targetWeightInput').value);
-      const cal = parseInt(document.getElementById('calTargetInput').value, 10);
-      const prot = parseInt(document.getElementById('proteinTargetInput').value, 10);
-      const carbs = parseInt(document.getElementById('carbsTargetInput').value, 10);
-      const fat = parseInt(document.getElementById('fatTargetInput').value, 10);
-      const water = parseInt(document.getElementById('waterTargetInput').value, 10);
+      const maxVal = parseInt(document.getElementById('maxPullUpInput').value, 10);
+      const goalPuVal = parseInt(document.getElementById('pullUpGoalInput').value, 10);
+      const startWVal = parseFloat(document.getElementById('startWeightInput').value);
+      const targetWVal = parseFloat(document.getElementById('targetWeightInput').value);
+      const calVal = parseInt(document.getElementById('calTargetInput').value, 10);
+      const protVal = parseInt(document.getElementById('proteinTargetInput').value, 10);
+      const carbsVal = parseInt(document.getElementById('carbsTargetInput').value, 10);
+      const fatVal = parseInt(document.getElementById('fatTargetInput').value, 10);
+      const waterVal = parseInt(document.getElementById('waterTargetInput').value, 10);
 
-      if (maxPu && maxPu >= 1 && maxPu <= 50) state.maxPullUpSet = maxPu;
-      if (goalPu && goalPu >= 1 && goalPu <= 100) state.pullUpGoal = goalPu;
-      state.startWeight = !isNaN(startW) && startW > 0 ? startW : null;
-      if (!isNaN(targetW) && targetW > 50) state.targetWeight = targetW;
-      if (cal && cal > 500) state.calTarget = cal;
-      if (prot && prot >= 30) state.proteinTarget = prot;
-      if (!isNaN(carbs) && carbs >= 0) state.carbsTarget = carbs;
-      if (!isNaN(fat) && fat >= 0) state.fatTarget = fat;
-      if (water && water >= 16) state.waterTarget = water;
+      if (maxVal && maxVal > 0) state.maxPullUpSet = maxVal;
+      if (goalPuVal && goalPuVal > 0) state.pullUpGoal = goalPuVal;
+      if (!isNaN(startWVal) && startWVal > 0) state.startWeight = startWVal;
+      if (!isNaN(targetWVal) && targetWVal > 0) state.targetWeight = targetWVal;
+      if (calVal && calVal > 0) state.calTarget = calVal;
+      if (protVal && protVal > 0) state.proteinTarget = protVal;
+      if (!isNaN(carbsVal) && carbsVal >= 0) state.carbsTarget = carbsVal;
+      if (!isNaN(fatVal) && fatVal >= 0) state.fatTarget = fatVal;
+      if (waterVal && waterVal > 0) state.waterTarget = waterVal;
 
       saveState();
       renderFitness();
@@ -4126,50 +4120,52 @@
       renderHydration();
       renderProgress();
       closeSettings();
-      showToast('All goals and macro targets updated!');
+      showToast('All goals & macro targets updated!');
     }
 
     function exportJSON() {
-      const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+      const dataStr = JSON.stringify(state, null, 2);
+      const blob = new Blob([dataStr], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
       a.download = `daily-ops-backup-${todayStr()}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Backup JSON downloaded.');
-    }
-
-    function forceRefreshApp() {
-      saveState();
-      const baseUrl = window.location.href.split('?')[0].split('#')[0];
-      window.location.replace(baseUrl + '?v=' + Date.now());
     }
 
     function importJSON(event) {
       const file = event.target.files[0];
       if (!file) return;
       const reader = new FileReader();
-      reader.onload = e => {
+      reader.onload = function(e) {
         try {
-          const parsed = JSON.parse(e.target.result);
-          state = { ...JSON.parse(JSON.stringify(defaultState)), ...parsed };
+          const imported = JSON.parse(e.target.result);
+          state = { ...JSON.parse(JSON.stringify(defaultState)), ...imported };
           saveState();
           init();
           closeSettings();
-          showToast('Backup restored successfully.');
-        } catch {
-          showToast('Invalid backup file.');
+          showToast('Backup restored successfully!');
+        } catch (err) {
+          showToast('Invalid JSON backup file.');
         }
       };
       reader.readAsText(file);
     }
 
-    function escapeHtml(str) {
-      return str.replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    function forceRefreshApp() {
+      saveState();
+      showToast('↻ Pulling latest update...');
+      const baseUrl = window.location.href.split('?')[0].split('#')[0];
+      setTimeout(() => {
+        window.location.replace(baseUrl + '?v=' + Date.now());
+      }, 250);
     }
 
     function init() {
+      activeRenderedDate = todayStr();
+      activeBodyLogDate = todayStr();
+      activeFitnessLogDate = todayStr();
       document.getElementById('todayLabel').textContent = new Date().toLocaleDateString('en-US', {
         weekday: 'short', month: 'short', day: 'numeric', year: 'numeric'
       });
@@ -4184,6 +4180,26 @@
       updateNotifBtnState();
       checkDueNotifications(false);
     }
+
+    function checkMidnightRollover() {
+      const currentDay = todayStr();
+      if (currentDay !== activeRenderedDate) {
+        state.selectedDayKey = DAY_KEYS[new Date().getDay()];
+        if (selectedHistoryDate === activeRenderedDate) {
+          selectedHistoryDate = null;
+        }
+        init();
+        showToast('🌅 New day started — daily hydration, meals & workout reset!');
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        checkMidnightRollover();
+      }
+    });
+    window.addEventListener('focus', checkMidnightRollover);
+    setInterval(checkMidnightRollover, 60000);
 
     init();
   </script>
